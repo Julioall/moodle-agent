@@ -24,11 +24,12 @@ function checked(args, options) {
   return result.stdout.trim();
 }
 
-function runRecipe(image, input) {
+function runWorker(image, input, confinementCheck = false) {
   const id = checked([
     "create", "-i", "--network", "none", "--read-only", "--cap-drop", "ALL",
     "--security-opt", "no-new-privileges", "--pids-limit", "32", "--memory", "128m",
-    "--memory-swap", "128m", "--cpus", "0.5", image,
+    "--memory-swap", "128m", "--cpus", "0.5",
+    ...(confinementCheck ? ["--entrypoint", "node", image, "confinement-check.mjs"] : [image]),
   ]);
   assert.match(id, /^[a-f0-9]{64}$/);
   try {
@@ -54,6 +55,7 @@ try {
   for (const [source, name] of [
     ["laboratory/container-runtime/Dockerfile", "Dockerfile"],
     ["laboratory/container-runtime/worker.mjs", "worker.mjs"],
+    ["laboratory/container-runtime/confinement-check.mjs", "confinement-check.mjs"],
     ["dist/tool-runtime/table-recipe.js", "table-recipe.mjs"],
     ["dist/tool-runtime/table-review-fixture.js", "table-review-fixture.mjs"],
   ]) await copyFile(new URL("../" + source, import.meta.url), join(directory, name));
@@ -62,18 +64,24 @@ try {
   assert.match(image, /^sha256:[a-f0-9]{64}$/);
   const recipe = review?.draft.manifest.recipe ?? { version: 1, operation: "count-by-column", column: "Estado" };
   const expected = review?.expected ?? [{ value: "Encerrada", count: 2 }, { value: "Aberta", count: 1 }];
-  const valid = runRecipe(image, JSON.stringify(recipe));
+  const valid = runWorker(image, JSON.stringify(recipe));
   assert.equal(valid.status, 0, valid.stderr);
   assert.deepEqual(JSON.parse(valid.stdout), expected);
   for (const invalid of [
     JSON.stringify({ version: 1, operation: "write", column: "Estado" }),
     " ".repeat(4097),
   ]) {
-    const result = runRecipe(image, invalid);
+    const result = runWorker(image, invalid);
     assert.equal(result.status, 1);
     assert.equal(result.stdout, "");
     assert.equal(result.stderr.trim(), "Laboratory recipe rejected.");
   }
+  const confinement = runWorker(image, "", true);
+  assert.equal(confinement.status, 0, confinement.stderr);
+  assert.deepEqual(JSON.parse(confinement.stdout), {
+    uid: 1000, interfaces: "loopback-only", write: "EROFS", effectiveCapabilities: 0, noNewPrivileges: true,
+  });
+  console.log("PASS: observed read-only /tmp, loopback-only interfaces and restricted process privileges");
   console.log("PASS: isolated declarative recipe, unknown operation and oversized input");
   console.log(image);
   if (review) console.log(JSON.stringify({ state: review.draft.state, draftDigest: review.draft.digest, image }));
