@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { assessCoverage } from "../dist/validation/coverage.js";
 import { collectSyntheticPages } from "../dist/agent-core/synthetic-collection.js";
-import { loadSyntheticCheckpoint, saveSyntheticCheckpoint } from "../dist/memory/synthetic-checkpoints.js";
+import {
+  exportSyntheticCheckpointBackup, loadSyntheticCheckpoint, restoreSyntheticCheckpointBackup, saveSyntheticCheckpoint,
+} from "../dist/memory/synthetic-checkpoints.js";
 import { runTableRecipe } from "../dist/tool-runtime/table-recipe.js";
 import { proposeSyntheticRecipe } from "../dist/model-providers/ollama-probe.js";
 import { prepareTableDraft, readTableDraft } from "../dist/tool-builder/table-draft.js";
@@ -120,7 +123,13 @@ try {
   const checkpointDirectory = await mkdtemp(prefix);
   try {
     const reference = await saveSyntheticCheckpoint(checkpointDirectory, partial.checkpoint);
-    const stored = await loadSyntheticCheckpoint(checkpointDirectory, scope, reference);
+    const key = randomBytes(32);
+    const backup = await exportSyntheticCheckpointBackup(checkpointDirectory, scope, reference, key);
+    const backupFile = join(checkpointDirectory, "checkpoint.backup");
+    await writeFile(backupFile, backup, { flag: "wx" });
+    const destination = join(checkpointDirectory, "restored");
+    assert.equal(await restoreSyntheticCheckpointBackup(destination, scope, reference, key, await readFile(backupFile)), reference);
+    const stored = await loadSyntheticCheckpoint(destination, scope, reference);
     assert.ok(stored);
     const resumed = await collectSyntheticPages(visit, scope, 2, undefined, stored);
     assert.equal(resumed.coverage.status, "complete");

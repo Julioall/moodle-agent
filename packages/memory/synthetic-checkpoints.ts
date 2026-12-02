@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdir, open, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import type { SyntheticCheckpoint } from "../agent-core/synthetic-collection.js";
@@ -7,6 +7,9 @@ import type { Scope } from "../validation/coverage.js";
 const maxBytes = 4096;
 const digestPattern = /^[a-f0-9]{64}$/;
 const scopeFields = ["installationId", "accountScope", "taskId", "filterKey"] as const;
+const backupHeader = Buffer.from("MALB01", "ascii");
+const ivSize = 12;
+const tagSize = 16;
 
 function digest(data: string | Buffer): string {
   return createHash("sha256").update(data).digest("hex");
@@ -82,4 +85,47 @@ export async function loadSyntheticCheckpoint(
   } finally {
     await file.close();
   }
+}
+
+function backupContext(scope: Scope, reference: string, key: Uint8Array): Buffer {
+  if (key.byteLength !== 32 || !digestPattern.test(reference)) throw new Error("Invalid checkpoint backup parameters");
+  return Buffer.from(JSON.stringify([backupHeader.toString("ascii"), validateScope(scope), reference]));
+}
+
+export async function exportSyntheticCheckpointBackup(
+  root: string, scope: Scope, reference: string, key: Uint8Array,
+): Promise<Buffer> {
+  const context = backupContext(scope, reference, key);
+  const checkpoint = await loadSyntheticCheckpoint(root, scope, reference);
+  if (!checkpoint) throw new Error("Checkpoint is unavailable for backup");
+  const iv = randomBytes(ivSize);
+  const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: tagSize });
+  cipher.setAAD(context);
+  const ciphertext = Buffer.concat([cipher.update(JSON.stringify(checkpoint), "utf8"), cipher.final()]);
+  return Buffer.concat([backupHeader, iv, cipher.getAuthTag(), ciphertext]);
+}
+
+export async function restoreSyntheticCheckpointBackup(
+  root: string, scope: Scope, reference: string, key: Uint8Array, backup: Buffer,
+): Promise<string> {
+  const context = backupContext(scope, reference, key);
+  const tagOffset = backupHeader.length + ivSize;
+  const bodyOffset = tagOffset + tagSize;
+  if (backup.length <= bodyOffset || backup.length > bodyOffset + maxBytes ||
+      !backup.subarray(0, backupHeader.length).equals(backupHeader)) throw new Error("Invalid checkpoint backup format");
+  let checkpoint: SyntheticCheckpoint;
+  try {
+    const decipher = createDecipheriv("aes-256-gcm", key, backup.subarray(backupHeader.length, tagOffset), {
+      authTagLength: tagSize,
+    });
+    decipher.setAAD(context);
+    decipher.setAuthTag(backup.subarray(tagOffset, bodyOffset));
+    const data = Buffer.concat([decipher.update(backup.subarray(bodyOffset)), decipher.final()]);
+    if (digest(data) !== reference) throw new Error("Checkpoint reference mismatch");
+    checkpoint = canonicalCheckpoint(JSON.parse(data.toString("utf8")));
+    if (partition(root, checkpoint.scope) !== partition(root, scope)) throw new Error("Checkpoint scope mismatch");
+  } catch {
+    throw new Error("Checkpoint backup authentication failed");
+  }
+  return saveSyntheticCheckpoint(root, checkpoint);
 }
