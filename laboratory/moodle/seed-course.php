@@ -24,6 +24,14 @@ if (!$course) {
     ]);
 }
 
+course_create_sections_if_missing($course, [1, 2]);
+foreach ([1 => 'Synthetic Workshop', 2 => 'Synthetic Practice'] as $number => $title) {
+    $section = $DB->get_record('course_sections', ['course' => $course->id, 'section' => $number], '*', MUST_EXIST);
+    if ($section->name !== $title) {
+        course_update_section($course, $section, ['name' => $title]);
+    }
+}
+
 $manual = enrol_get_plugin('manual');
 if (!$manual) {
     throw new RuntimeException('Manual enrolment is required in the lab.');

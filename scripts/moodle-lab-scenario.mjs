@@ -83,6 +83,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
     let accountObservationStatus = null;
     let swappedAccountRejected = false;
     let replacedDocumentRejected = false;
+    let sectionScenarioVerified = false;
     if (authenticated) {
       await page.goto(`${origin}/my/courses.php`, { waitUntil: "domcontentloaded" });
       await page.waitForURL(`${origin}/login/index.php`);
@@ -124,6 +125,20 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
         status: "observed", courseId: destination.searchParams.get("id"),
         heading: courseTitle, language: landmarks.language,
       });
+      if (process.env.MOODLE_LAB_SECTIONS === "1") {
+        const sections = await page.evaluate(async expectedUrl => {
+          const { observeCourseSections } = await import("/__moodle-agent-lab-observer.js");
+          return observeCourseSections(document, expectedUrl);
+        }, destination.href);
+        assert.equal(sections.status, "observed");
+        assert.equal(sections.courseId, observation.courseId);
+        assert.deepEqual(sections.sections.filter(section => [1, 2].includes(section.number))
+          .map(({ number, title }) => ({ number, title })), [
+          { number: 1, title: "Synthetic Workshop" },
+          { number: 2, title: "Synthetic Practice" },
+        ]);
+        sectionScenarioVerified = true;
+      }
       if (accountObservationStatus === "observed") {
         checkAccount(await readSelfProfile(page, origin, destination.href, observer), expectedAccount);
       }
@@ -177,7 +192,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
     }
     return {
       port, browser: browserVersion, ...landmarks, courseHeading, changedInterface, missingSession,
-      accountObservationStatus, swappedAccountRejected, replacedDocumentRejected,
+      accountObservationStatus, swappedAccountRejected, replacedDocumentRejected, sectionScenarioVerified,
     };
   } finally {
     await page.close();

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { observeCoursePage, observeLabAccount, observeLabSelfProfile } from "../dist/perception/course-page.js";
+import { observeCoursePage, observeCourseSections, observeLabAccount, observeLabSelfProfile } from "../dist/perception/course-page.js";
 
 const expected = "http://127.0.0.1:18045/course/view.php?id=12";
 
@@ -77,4 +77,27 @@ test("uses only the profile marker on the exact self-profile page", () => {
     [self + "?id=12", [marker]], [self, [marker, marker]], [self, [marker + "&extra=1"]],
     [self, ["http://127.0.0.1:18051" + marker]], [self, []],
   ]) assert.deepEqual(observeLabSelfProfile(page(url, links), origin), { status: "unknown" });
+});
+
+test("observes visible sections and refuses contradictory section numbering", () => {
+  const document = pageFixture();
+  const queryCourse = document.querySelectorAll;
+  const section = (id, number, title, hidden = false) => ({
+    dataset: { id, number },
+    classList: { contains: name => name === "hidden" && hidden },
+    checkVisibility: () => true,
+    querySelectorAll: () => [{ innerText: title, checkVisibility: () => true }],
+  });
+  const elements = [
+    section("51", "1", "Workshop"),
+    section("52", "2", "Private", true),
+  ];
+  document.querySelectorAll = selector => selector === '#region-main li[data-for="section"]'
+    ? elements
+    : queryCourse(selector);
+  assert.deepEqual(observeCourseSections(document, expected), {
+    status: "observed", courseId: "12", sections: [{ id: "51", number: 1, title: "Workshop" }],
+  });
+  elements.push(section("53", "1", "Contradictory"));
+  assert.deepEqual(observeCourseSections(document, expected), { status: "degraded" });
 });

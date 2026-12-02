@@ -71,3 +71,35 @@ export function observeCoursePage(document: Document, expectedUrl: string): Cour
   if (!text || text.length > 256) return { status: "degraded" };
   return { status: "observed", courseId, heading: text, language };
 }
+
+export function observeCourseSections(document: Document, expectedUrl: string) {
+  const course = observeCoursePage(document, expectedUrl);
+  if (course.status !== "observed") return { status: course.status } as const;
+  const elements = document.querySelectorAll<HTMLElement>('#region-main li[data-for="section"]');
+  if (!elements.length || elements.length > 100) return { status: "degraded" } as const;
+  const sections: { id: string; number: number; title: string }[] = [];
+  const ids = new Set<string>();
+  const numbers = new Set<number>();
+  for (const element of elements) {
+    if (element.dataset.orphan === "true" || element.classList.contains("hidden") ||
+        !element.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+    const { id, number: rawNumber } = element.dataset;
+    if (!id || !/^[1-9][0-9]{0,15}$/.test(id) || rawNumber === undefined ||
+        !/^(0|[1-9][0-9]{0,7})$/.test(rawNumber)) return { status: "degraded" } as const;
+    const number = Number(rawNumber);
+    const headings = element.querySelectorAll<HTMLElement>('.sectionname[id="sectionid-' + id + '-title"]');
+    const heading = headings[0];
+    if (!heading || headings.length !== 1 || ids.has(id) || numbers.has(number) ||
+        !heading.checkVisibility({ visibilityProperty: true, opacityProperty: true })) {
+      return { status: "degraded" } as const;
+    }
+    const title = heading.innerText.trim();
+    if (!title || title.length > 256) return { status: "degraded" } as const;
+    ids.add(id);
+    numbers.add(number);
+    sections.push({ id, number, title });
+  }
+  return sections.length
+    ? { status: "observed", courseId: course.courseId, sections } as const
+    : { status: "degraded" } as const;
+}
