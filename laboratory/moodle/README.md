@@ -40,7 +40,7 @@ npm.cmd run build
 
 Na variante `--teacher`, o verificador espera redirecionamento de **Meus cursos** para o login em um contexto sem sessão. Depois de autenticar a conta sintética, espera que o curso apareça e que sua página exiba o título esperado. A prova aplica o observador compilado ao DOM e compara identificador, título e idioma com a referência do cenário. Em seguida, oculta o título somente no DOM da aba descartável e espera degradação. Limpa os cookies desse contexto, revisita a página autorizada e verifica que o redirecionamento ao login sinaliza sessão indisponível. A certificação de AC-05 também requer executar a capacidade de leitura pela ponte autorizada do produto nas duas versões.
 
-Para incluir a troca de conta, depois da preparação do laboratório, defina as referências somente a partir do banco sintético e execute o cenário com Native Messaging:
+Depois de preparar as fixtures completas, use as referências dos bancos sintéticos para executar o cenário integrado com troca de conta, curso oculto e navegação de seção.
 
 ```powershell
 foreach ($series in '45', '51') {
@@ -50,11 +50,20 @@ foreach ($series in '45', '51') {
         if ($LASTEXITCODE -ne 0 -or $id -notmatch '^[1-9][0-9]*$') { throw 'Referência sintética inválida' }
         Set-Item -Path "Env:MOODLE_LAB_${kind}_180$series" -Value $id
     }
+    $denied = docker exec "moodle-agent-lab$series-db-1" psql -U moodle -d moodle -Atc "select id from mdl_course where shortname='MA-LAB-DENIED' and visible=0"
+    if ($LASTEXITCODE -ne 0 -or $denied -isnot [string] -or $denied -notmatch '^[1-9][0-9]*$') {
+        throw 'Referência sintética do curso oculto inválida'
+    }
+    Set-Item -Path "Env:MOODLE_LAB_DENIED_180$series" -Value $denied
 }
+$env:MOODLE_LAB_SECTIONS = '1'
+$env:MOODLE_LAB_SECTION_NAVIGATION = '1'
 node scripts/verify-windows-browser-probe.mjs (Join-Path $lab 'node_modules/playwright/index.mjs') --moodle
 ```
 
 O cenário confirma que a segunda conta acessa o mesmo curso, mas seu ID diverge da referência original. O verificador encerra a tentativa da conta alternativa sem enviar evidência dessa conta ao host.
+
+O cenário completo passou em Moodle 4.5.16 e 5.1.9 com Chromium 159.0.8154.6. Em ambas as versões, o verificador confirmou a troca de conta, a substituição do documento, a origem e o destino da navegação de seção, a negativa de acesso e a detecção de sessão ausente. O Playwright mediou o acesso ao DOM e o host recebeu os envelopes pela extensão via Native Messaging.
 
 O cenário também recarrega a página do curso na mesma URL e confirma que a identidade do documento mudou. A checagem de perfil, quando habilitada, abre uma aba temporária no mesmo contexto autenticado e fecha essa aba após a observação. O teste usa CDP somente no verificador Chromium.
 
