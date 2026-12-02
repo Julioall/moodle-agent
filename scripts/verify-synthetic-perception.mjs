@@ -140,6 +140,19 @@ try {
   }
   assert.deepEqual(requestedPages, [firstUrl, firstUrl, secondUrl]);
   requestedPages.length = 0;
+  const thirdUrl = "https://fixture.invalid/table?page=3";
+  paginatedFixtures.set(thirdUrl, secondFixture);
+  paginatedFixtures.set(secondUrl, secondFixture
+    .replace('record-id="c"', 'record-id="b"')
+    .replace('data-next="end"', 'data-next="3"')
+    .replace("</main>", '<a rel="next" href="/table?page=3">Próxima página</a></main>'));
+  const conflicting = await collectSyntheticPages(visit, scope, 3);
+  assert.equal(conflicting.reason, "inconsistent");
+  assert.equal(conflicting.coverage.duplicates, 1);
+  assert.deepEqual(conflicting.checkpoint.pageDigests, []);
+  assert.deepEqual(requestedPages, [firstUrl, secondUrl]);
+
+  requestedPages.length = 0;
   paginatedFixtures.set(firstUrl, fixture.replace('href="/table?page=2"', 'href="/table?page=2&mode=edit"'));
   const rejected = await collectSyntheticPages(visit, scope, 2);
   assert.equal(rejected.reason, "failed");
