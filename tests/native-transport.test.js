@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { endianness } from "node:os";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -70,5 +71,40 @@ test("rejects invalid envelopes and keeps input out of diagnostics", () => {
     assert.equal(result.status, 1);
     assert.equal(result.stdout.length, 0);
     assert.equal(result.stderr.toString(), "Native transport probe rejected input.\n");
+  }
+});
+
+test("rejects a challenge response without a session", () => {
+  const result = runProbe(wire('{"version":1,"type":"transport.session.verify","challenge":"synthetic-secret"}'));
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout.length, 0);
+  assert.equal(result.stderr.toString(), "Native transport probe rejected input.\n");
+});
+
+test("rejects a session closed before verification", async () => {
+  const result = runProbe(wire('{"version":1,"type":"transport.session.open"}'));
+  assert.equal(result.status, 1);
+  const [challenge, ...remaining] = await read(result.stdout);
+  assert.equal(challenge.type, "transport.session.challenge");
+  assert.match(challenge.challenge, /^[a-f0-9]{32}$/);
+  assert.deepEqual(remaining, []);
+});
+
+test("expires the challenge while the peer keeps its pipe open", { timeout: 12000 }, async () => {
+  const child = spawn(process.execPath, [probePath], { timeout: 10000 });
+  try {
+    const closed = once(child, "close");
+    const messages = Array.fromAsync(decodeNativeFrames(child.stdout));
+    child.stderr.resume();
+    child.stdin.write(wire('{"version":1,"type":"transport.session.open"}'));
+
+    assert.deepEqual(await closed, [1, null]);
+    const [challenge, ...remaining] = await messages;
+    assert.equal(challenge.type, "transport.session.challenge");
+    assert.match(challenge.challenge, /^[a-f0-9]{32}$/);
+    assert.deepEqual(remaining, []);
+  } finally {
+    child.stdin.destroy();
+    child.kill();
   }
 });

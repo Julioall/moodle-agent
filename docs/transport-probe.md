@@ -17,6 +17,8 @@ Uma conexão de laboratório pode enviar `transport.session.open` v1 para recebe
 
 ## Painel de diagnóstico
 
+A suíte de subprocesso verifica também a rejeição de resposta sem sessão, o fechamento da entrada antes da confirmação e a expiração do desafio com a entrada ainda aberta. Nos três casos, o host termina com código de erro sem enviar confirmação.
+
 O build empacota a extensão Manifest V3 em `dist/extension`. No Chromium, use **Carregar sem compactação** em `chrome://extensions` com o modo de desenvolvedor ativo. Fixe a extensão na barra e selecione o ícone para abrir o painel lateral. O botão **Testar conexão** envia a requisição sintética ao host `org.moodle_agent.transport_probe` e aguarda até cinco segundos. Em um perfil sem esse host, o painel deve informar que o teste falhou. Desinstale a extensão pela mesma página ao encerrar o teste.
 
 O pacote solicita somente `nativeMessaging` e `sidePanel`. O teste automatizado do painel simula a API do navegador para verificar resposta válida, versão incompatível, desconexão e liberação dos ouvintes.
