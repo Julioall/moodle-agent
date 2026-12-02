@@ -2,13 +2,31 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { parseCourseEvidence } from "../dist/browser-bridge/course-evidence.js";
+import { acknowledgeCourseEvidence, parseCourseEvidence } from "../dist/browser-bridge/course-evidence.js";
 import { encodeNativeFrame } from "../dist/browser-bridge/native-frame.js";
 
 const evidence = {
   version: 1, type: "lab.course-evidence", sourceUrl: "http://127.0.0.1:18045/course/view.php?id=123",
   observation: { status: "observed", courseId: "123", heading: "Curso de teste", language: "pt-BR" },
 };
+
+test("acknowledges distinct course sections without echoing their content", () => {
+  const first = { id: "1", number: 1, title: "Workshop" };
+  const second = { id: "2", number: 2, title: "Practice" };
+  const observation = { status: "observed", courseId: "123", sections: [first, second] };
+  const message = { ...evidence, type: "lab.course-sections", observation };
+  assert.deepEqual(acknowledgeCourseEvidence(message), {
+    version: 1, type: "lab.course-sections.accepted", count: 2,
+  });
+  for (const section of [{ ...second, number: 1 }, { ...second, id: "1" }, { ...second, url: "/edit" }]) {
+    assert.throws(() => acknowledgeCourseEvidence({
+      ...message, observation: { ...observation, sections: [first, section] },
+    }), /Invalid course section record/);
+  }
+  assert.throws(() => acknowledgeCourseEvidence({
+    ...message, observation: { ...observation, courseId: "456" },
+  }), /Invalid course section observation/);
+});
 
 test("accepts scoped course evidence and status-only failures", () => {
   assert.deepEqual(parseCourseEvidence(evidence), evidence);

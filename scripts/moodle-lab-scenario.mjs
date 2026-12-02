@@ -1,5 +1,16 @@
 import assert from "node:assert/strict";
 
+export function courseEvidenceExchange(sourceUrl, observation) {
+  const sections = observation.sections;
+  return sections ? {
+    request: { version: 1, type: "lab.course-sections", sourceUrl, observation },
+    reply: { version: 1, type: "lab.course-sections.accepted", count: sections.length },
+  } : {
+    request: { version: 1, type: "lab.course-evidence", sourceUrl, observation },
+    reply: { version: 1, type: "lab.course-evidence.accepted", status: observation.status },
+  };
+}
+
 async function configureLabPage(page, origin, observer) {
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
@@ -125,8 +136,9 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
         status: "observed", courseId: destination.searchParams.get("id"),
         heading: courseTitle, language: landmarks.language,
       });
+      let sections;
       if (process.env.MOODLE_LAB_SECTIONS === "1") {
-        const sections = await page.evaluate(async expectedUrl => {
+        sections = await page.evaluate(async expectedUrl => {
           const { observeCourseSections } = await import("/__moodle-agent-lab-observer.js");
           return observeCourseSections(document, expectedUrl);
         }, destination.href);
@@ -137,12 +149,15 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
           { number: 1, title: "Synthetic Workshop" },
           { number: 2, title: "Synthetic Practice" },
         ]);
-        sectionScenarioVerified = true;
       }
       if (accountObservationStatus === "observed") {
         checkAccount(await readSelfProfile(page, origin, destination.href, observer), expectedAccount);
       }
       checkDocument(before, await readDocumentIdentity(session));
+      if (sections) {
+        await verifyEvidenceTransport(destination.href, sections);
+        sectionScenarioVerified = true;
+      }
       await verifyEvidenceTransport(destination.href, observation);
 
       await page.reload({ waitUntil: "domcontentloaded" });

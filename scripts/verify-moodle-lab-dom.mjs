@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { decodeNativeFrames, encodeNativeFrame } from "../dist/browser-bridge/native-frame.js";
-import { runMoodleLabScenario } from "./moodle-lab-scenario.mjs";
+import { courseEvidenceExchange, runMoodleLabScenario } from "./moodle-lab-scenario.mjs";
 
 const [playwrightPath, ...options] = process.argv.slice(2);
 const authenticated = options.includes("--teacher");
@@ -17,15 +17,14 @@ const observer = authenticated
 const evidenceProbe = fileURLToPath(new URL("../dist/local-engine/course-evidence-probe.js", import.meta.url));
 
 async function verifyEvidenceTransport(sourceUrl, observation) {
+  const exchange = courseEvidenceExchange(sourceUrl, observation);
   const result = spawnSync(process.execPath, [evidenceProbe], {
-    input: encodeNativeFrame({ version: 1, type: "lab.course-evidence", sourceUrl, observation }),
+    input: encodeNativeFrame(exchange.request),
     timeout: 5000,
   });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr.toString());
-  assert.deepEqual(await Array.fromAsync(decodeNativeFrames([result.stdout])), [{
-    version: 1, type: "lab.course-evidence.accepted", status: observation.status,
-  }]);
+  assert.deepEqual(await Array.fromAsync(decodeNativeFrames([result.stdout])), [exchange.reply]);
 }
 const browser = await chromium.launch({ channel: "chromium" });
 try {

@@ -41,6 +41,31 @@ export function parseCourseEvidence(value: unknown): CourseEvidence {
 }
 
 export function acknowledgeCourseEvidence(value: unknown) {
+  if (objectFields(value, ["version", "type", "sourceUrl", "observation"]) && value.type === "lab.course-sections") {
+    const route = parseCourseEvidence({
+      version: value.version, type: "lab.course-evidence", sourceUrl: value.sourceUrl, observation: { status: "unknown" },
+    });
+    const observation = value.observation;
+    if (!objectFields(observation, ["status", "courseId", "sections"]) ||
+        observation.status !== "observed" || observation.courseId !== new URL(route.sourceUrl).searchParams.get("id") ||
+        !Array.isArray(observation.sections) || !observation.sections.length || observation.sections.length > 100) {
+      throw new Error("Invalid course section observation");
+    }
+    const ids = new Set<string>();
+    const numbers = new Set<number>();
+    for (const section of observation.sections as unknown[]) {
+      if (!objectFields(section, ["id", "number", "title"]) ||
+          typeof section.id !== "string" || !/^[1-9][0-9]{0,15}$/.test(section.id) || ids.has(section.id) ||
+          typeof section.number !== "number" || !Number.isSafeInteger(section.number) ||
+          section.number < 0 || section.number > 99_999_999 || numbers.has(section.number) ||
+          typeof section.title !== "string" || !section.title.trim() || section.title.length > 256) {
+        throw new Error("Invalid course section record");
+      }
+      ids.add(section.id);
+      numbers.add(section.number);
+    }
+    return { version: 1, type: "lab.course-sections.accepted", count: ids.size };
+  }
   const evidence = parseCourseEvidence(value);
   return { version: 1, type: "lab.course-evidence.accepted", status: evidence.observation.status };
 }

@@ -22,7 +22,7 @@ Esta matriz acompanha os [critérios normativos](acceptance-criteria.md). **Parc
 
 ## Ambiente e reprodução
 
-- **Testes locais** — Windows, Node.js 24.22.1. `npm ci --ignore-scripts` e `npm test`. A suíte mais recente nesse registro passou os 40 testes.
+- **Testes locais** — Windows, Node.js 24.22.1. `npm ci --ignore-scripts` e `npm test`. A suíte mais recente nesse registro passou os 47 testes.
 - **Navegador** — Chrome for Testing 159.0.8154.6 em Windows, com perfil descartável e dados sintéticos. Os comandos estão no [estado do desenvolvimento](development-status.md) e na [prova de transporte](transport-probe.md).
 - **Modelo** — Ollama 0.40.19 e `gemma3:1b` no loopback, com prompt sintético fixo e resposta estruturada.
 - **Moodle** — [Laboratório](../laboratory/moodle/README.md) com 4.5.16 e 5.1.9. O [perfil de compatibilidade](compatibility.md) registra os resultados autenticados em cada ambiente.

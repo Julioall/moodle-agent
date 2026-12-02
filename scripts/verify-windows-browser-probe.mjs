@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { prepareTableDraft } from "../dist/tool-builder/table-draft.js";
-import { runMoodleLabScenario } from "./moodle-lab-scenario.mjs";
+import { courseEvidenceExchange, runMoodleLabScenario } from "./moodle-lab-scenario.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const extension = join(root, "dist", "extension");
@@ -102,11 +102,13 @@ async function checkMoodleLab(page) {
   for (const port of ["18045", "18051"]) {
     const outcome = await runMoodleLabScenario(context, context.browser().version(), port, observer,
       async (sourceUrl, observation) => {
-        assert.deepEqual(await sendEvidence(page, {
-          version: 1, type: "lab.course-evidence", sourceUrl, observation,
-        }), {
-          reply: { version: 1, type: "lab.course-evidence.accepted", status: observation.status },
-        });
+        const exchange = courseEvidenceExchange(sourceUrl, observation);
+        assert.deepEqual(await sendEvidence(page, exchange.request), { reply: exchange.reply });
+        if (observation.sections) {
+          const duplicate = { ...observation, sections: [...observation.sections, observation.sections[0]] };
+          assert.deepEqual(await sendEvidence(page, courseEvidenceExchange(sourceUrl, duplicate).request),
+            { rejected: true });
+        }
       });
     console.log(JSON.stringify({ ...outcome, transport: "extension-native-messaging" }));
   }

@@ -47,6 +47,8 @@ O verificador do Moodle lança diretamente o subprocesso de evidência. O host r
 
 Com as duas instalações e fixtures do [laboratório Moodle](../laboratory/moodle/README.md) já prontas, acrescente `--moodle` ao comando do verificador Windows. A opção executa o mesmo cenário autenticado nas portas 18045 e 18051 com a extensão carregada no perfil descartável. O Playwright medeia a transferência da observação da aba Moodle para o documento da extensão, que chama o host registrado por Native Messaging. A extensão continua sem acesso às abas Moodle pelo manifesto.
 
+Com `MOODLE_LAB_SECTIONS=1`, o verificador envia também `lab.course-sections` v1. O motor limita a lista a 100 seções, confirma o ID do curso contra a URL de laboratório, exige identificadores e números únicos e devolve somente a contagem aceita. Moodle 4.5.16 e 5.1.9 passaram no cenário integrado via Native Messaging. O mesmo teste enviou uma entrada duplicada e confirmou a rejeição nas duas versões. O aceite comprova a validação do envelope, com a captura ainda mediada pelo Playwright.
+
 ## Pacote local de diagnóstico
 
 Em um checkout limpo no Windows, execute `npm ci --ignore-scripts`, `npm run build`, `./scripts/build-windows-probe.ps1` e `./scripts/package-windows-lab.ps1`. O empacotador gera em `artifacts/` um ZIP com a extensão, o host Windows, seu runtime Node local e o guia de instalação e remoção. Usa uma lista explícita de entradas e exclui manifestações de registro geradas, perfis, dados de laboratório e logs. O manifesto interno registra o commit e os hashes dos arquivos, e o arquivo externo registra o hash do ZIP. Esse pacote é para uso local de laboratório. Distribuição a terceiros segue P09.
