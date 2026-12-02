@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { readTableDraft } from "../dist/tool-builder/table-draft.js";
 import { runTableRecipe } from "../dist/tool-runtime/table-recipe.js";
+import { tableReviewFixture } from "../dist/tool-runtime/table-review-fixture.js";
 
 const [path, expectedDigest, expectedColumn = "Estado", expectedOperation = "count-by-column", ...extra] = process.argv.slice(2);
 const expectedResults = new Map([
@@ -15,15 +16,7 @@ if (!path || !/^[a-f0-9]{64}$/.test(expectedDigest ?? "") || !expectedResults.ha
 const draft = readTableDraft(JSON.parse(await readFile(path, "utf8")));
 assert.equal(draft.digest, expectedDigest, "Proposal does not match the recorded digest");
 
-const reference = {
-  status: "observed", page: 1, nextPage: null, filters: "all", expectedRecords: 3,
-  columns: ["Atividade", "Estado"],
-  records: [
-    { id: "r1", cells: ["Oficina", "Encerrada"] },
-    { id: "r2", cells: ["Simulação", "Encerrada"] },
-    { id: "r3", cells: ["Prática", "Aberta"] },
-  ],
-};
+const [reference] = tableReviewFixture;
 const recipe = draft.manifest.recipe;
 assert.equal(recipe.column, expectedColumn, "The proposal did not match the independently selected column");
 assert.equal(recipe.operation, expectedOperation, "The proposal did not match the independently selected operation");

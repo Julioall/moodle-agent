@@ -26,7 +26,8 @@ $files = @(
     'dist/extension/panel.js',
     'dist/extension/proposal.js',
     'dist/extension/shared/tool-builder/table-manifest.js',
-    'dist/extension/shared/tool-runtime/table-recipe.js'
+    'dist/extension/shared/tool-runtime/table-recipe.js',
+    'dist/extension/shared/tool-runtime/table-review-fixture.js'
 )
 $files = $files | Sort-Object
 foreach ($path in $files) {

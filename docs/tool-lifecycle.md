@@ -74,6 +74,8 @@ O destino deve ser novo. Quando o modelo retorna `unsupported`, o comando inform
 
 A operação `distinct-by-column` lista valores únicos na ordem da primeira ocorrência, com os mesmos requisitos de cobertura e escopo da contagem. Para revisar uma proposta de valores distintos em `Estado`, use `node scripts/review-table-draft.mjs proposta-nova.json DIGEST Estado distinct-by-column`. A revisão compara tanto a operação quanto a coluna com as escolhas esperadas. O painel informa a operação antes de exibir o digest.
 
+Após validar o arquivo e seu digest, o painel oferece **Testar com dados sintéticos**. A prévia roda o executor declarativo sobre a mesma tabela de referência usada pelo revisor CLI. Um arquivo novo limpa o resultado da seleção anterior. O cenário Chromium verificou as duas operações com o host removido. A prévia preserva o estado de proposta e oferece evidência parcial de execução sem IA para AC-10.
+
 No painel da extensão, **Revisar proposta de laboratório** abre esse JSON local e exibe identidade, versão, escopo, coluna e digest. A validação compartilha o contrato com o motor e recalcula o hash no navegador. A verificação no Chromium confirmou a apresentação do arquivo íntegro e a rejeição de um digest alterado com o host nativo desregistrado. Para revisar a origem, compare o digest exibido com o registrado separadamente na verificação. A aprovação e a ativação exigem etapas próprias.
 
 Medir precisão contra referência, completude, divergências, falhas, latência, recursos, custo IA, cobertura de testes, manutenibilidade e compatibilidade; registrar denominador, ambiente, amostra, versão e data. Testes escritos pela ferramenta não bastam. Nenhuma tool consolidada pode depender de chamada ao modelo para o caminho determinístico anunciado.

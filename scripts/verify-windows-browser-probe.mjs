@@ -65,15 +65,23 @@ async function checkProposal(page) {
   await page.getByText("Proposta disponível para revisão.", { exact: true }).waitFor();
   await page.getByText(draft.digest, { exact: true }).waitFor();
   await page.getByText("Contar por valor", { exact: true }).waitFor();
+  const preview = page.getByRole("button", { name: "Testar com dados sintéticos" });
+  const results = page.getByRole("list", { name: "Resultado da prévia" });
+  await preview.click();
+  assert.deepEqual(await results.getByRole("listitem").allTextContents(), ["Encerrada (2)", "Aberta (1)"]);
   const distinct = prepareTableDraft(
     { version: 1, operation: "distinct-by-column", column: "Estado" }, "synthetic-counts", "0.1.0",
   );
   await upload(distinct);
   await page.getByText("Listar valores distintos", { exact: true }).waitFor();
   await page.getByText(distinct.digest, { exact: true }).waitFor();
+  await preview.click();
+  assert.deepEqual(await results.getByRole("listitem").allTextContents(), ["Encerrada", "Aberta"]);
   await upload({ ...draft, digest: "0".repeat(64) });
   await page.getByText("Arquivo inválido ou conteúdo alterado.", { exact: true }).waitFor();
   assert.equal(await page.locator("#proposal-details").isVisible(), false);
+  assert.equal(await preview.isVisible(), false);
+  assert.equal(await results.isVisible(), false);
 }
 
 function sendEvidence(page, message) {
