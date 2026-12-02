@@ -1,0 +1,51 @@
+<?php
+define('CLI_SCRIPT', true);
+require '/var/www/html/config.php';
+
+if (!in_array($CFG->wwwroot, ['http://127.0.0.1:18045', 'http://127.0.0.1:18051'], true)) {
+    throw new RuntimeException('Seed only the local Moodle Agent lab.');
+}
+
+require_once($CFG->dirroot . '/course/lib.php');
+require_once($CFG->dirroot . '/user/lib.php');
+\core\session\manager::set_user(get_admin());
+
+$course = $DB->get_record('course', ['shortname' => 'MA-LAB-01']);
+if (!$course) {
+    $category = core_course_category::get_default();
+    $course = create_course((object) [
+        'category' => $category->id,
+        'fullname' => 'Moodle Agent Synthetic Course',
+        'shortname' => 'MA-LAB-01',
+        'visible' => 1,
+    ]);
+}
+
+$user = $DB->get_record('user', ['username' => 'ma-lab-teacher', 'mnethostid' => $CFG->mnet_localhost_id]);
+if (!$user) {
+    $userId = user_create_user((object) [
+        'username' => 'ma-lab-teacher',
+        'password' => 'SyntheticTeacher!2026',
+        'firstname' => 'Synthetic',
+        'lastname' => 'Teacher',
+        'email' => 'ma-lab-teacher@example.invalid',
+        'auth' => 'manual',
+        'confirmed' => 1,
+        'mnethostid' => $CFG->mnet_localhost_id,
+    ]);
+} else {
+    $userId = $user->id;
+}
+
+$manual = enrol_get_plugin('manual');
+if (!$manual) {
+    throw new RuntimeException('Manual enrolment is required in the lab.');
+}
+$instances = $DB->get_records('enrol', ['courseid' => $course->id, 'enrol' => 'manual'], 'id', '*', 0, 1);
+$instance = reset($instances);
+if (!$instance) {
+    throw new RuntimeException('Course has no manual enrolment instance.');
+}
+$role = $DB->get_record('role', ['shortname' => 'editingteacher'], '*', MUST_EXIST);
+$manual->enrol_user($instance, $userId, $role->id);
+echo "Synthetic teacher and course ready.\n";
