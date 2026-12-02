@@ -45,6 +45,8 @@ O teste requer que a chave Chrome do host de laboratório esteja livre. Ele cria
 
 Acrescente `--edge` ao comando Node para testar o Microsoft Edge instalado. As chaves de laboratório de Edge e Chrome precisam estar livres para que o teste possa verificar a ausência do host após a remoção sem recorrer ao registro do Chrome. O Edge 158 passou na conexão, na validação do envelope sintético, na rejeição de repetição do desafio, na desconexão e na revisão de propostas no documento do painel. A abertura pela barra do navegador permanece pendente.
 
+Com `--edge --moodle` e `MOODLE_LAB_SECTIONS=1`, Edge 158.0.4370.45 também passou em Moodle 4.5.16 e 5.1.9. O cenário confirmou a submissão de observações de curso e seção, a rejeição de seções duplicadas e a preservação do estado degradado pelo host. O acesso à aba Moodle continuou mediado pelo Playwright.
+
 ## Evidência de curso no laboratório Moodle
 
 O verificador autenticado do laboratório repassa a observação compilada ao subprocesso `course-evidence-probe` com o mesmo enquadramento binário. O envelope v1 `lab.course-evidence` contém `sourceUrl` e `observation`. Aceita apenas a rota exata de curso nas portas 18045 e 18051 do loopback. O ID observado deve corresponder ao ID da URL. Estados desconhecido, degradado e indisponível aceitam somente o campo de status. A resposta confirma apenas o status aceito. Campos extras e tipos de comando desconhecidos recebem rejeição sem eco do conteúdo.

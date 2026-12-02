@@ -6,13 +6,15 @@ Este pacote local oferece o painel de diagnóstico da extensão, a revisão de p
 
 1. Verifique o SHA-256 do ZIP com `Get-FileHash -Algorithm SHA256` e compare com o arquivo de hash gerado ao lado dele.
 2. Extraia o ZIP para um diretório local. Preserve a disposição de `dist` e `scripts`.
-3. Use Windows com .NET Runtime 10 e Chrome. A cópia do Node.js dentro do pacote foi usada no build local.
-4. Em `chrome://extensions`, habilite o modo de desenvolvedor e selecione **Carregar sem compactação**. Aponte para `dist/extension`. Copie o ID da extensão.
+3. Use Windows com .NET Runtime 10 e Chrome ou Microsoft Edge. O pacote inclui o Node.js.
+4. Abra `chrome://extensions` no Chrome ou `edge://extensions` no Edge. Habilite o modo de desenvolvedor e selecione **Carregar sem compactação**. Aponte para `dist/extension`. Copie o ID da extensão.
 5. No PowerShell 7, na raiz extraída, execute o comando abaixo substituindo `ID_DA_EXTENSAO`.
 
 ```powershell
 ./scripts/register-windows-probe.ps1 -Action Install -Browser Chrome -ExtensionId ID_DA_EXTENSAO
 ```
+
+Para o Edge, use `-Browser Edge` ao instalar e ao remover. Use o ID exibido no navegador escolhido.
 
 6. Abra o painel da extensão e selecione **Testar conexão**. O resultado esperado é **O motor local respondeu ao teste.**
 
@@ -22,6 +24,7 @@ Se o painel informar que o teste falhou, execute o bloco abaixo na raiz extraíd
 
 ```powershell
 $inventory = Get-Content -LiteralPath FILE-SHA256.json -Raw | ConvertFrom-Json
+$registryVendor = 'Google\Chrome' # Use 'Microsoft\Edge' para o Edge.
 $mismatches = @(
     foreach ($entry in $inventory.files) {
         if (!(Test-Path -LiteralPath $entry.path -PathType Leaf) -or
@@ -33,7 +36,7 @@ $mismatches = @(
 [pscustomobject]@{
     Revision = $inventory.revision
     ExtensionVersion = $inventory.extensionVersion
-    HostRegistered = Test-Path 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\org.moodle_agent.transport_probe'
+    HostRegistered = Test-Path "HKCU:\Software\$registryVendor\NativeMessagingHosts\org.moodle_agent.transport_probe"
     PackageFilesMatch = $mismatches.Count -eq 0
 }
 ```
@@ -42,7 +45,7 @@ O resultado esperado depois da instalação é `HostRegistered = True` e `Packag
 
 ## Remoção
 
-Na raiz extraída, remova primeiro o registro do host, depois remova a extensão em `chrome://extensions`. A seguir, remova o diretório extraído e encerre o perfil descartável.
+Na raiz extraída, remova primeiro o registro do host, depois remova a extensão na página de extensões do navegador. A seguir, remova o diretório extraído e encerre o perfil descartável.
 
 ```powershell
 ./scripts/register-windows-probe.ps1 -Action Remove -Browser Chrome
