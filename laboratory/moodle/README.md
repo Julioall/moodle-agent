@@ -58,4 +58,6 @@ O cenário confirma que a segunda conta acessa o mesmo curso, mas seu ID diverge
 
 O cenário também recarrega a página do curso na mesma URL e confirma que a identidade do documento mudou. A checagem de perfil, quando habilitada, abre uma aba temporária no mesmo contexto autenticado e fecha essa aba após a observação. O teste usa CDP somente no verificador Chromium.
 
+Para incluir a negativa de acesso, obtenha no banco sintético o ID do curso oculto `MA-LAB-DENIED` criado pela fixture. Defina `MOODLE_LAB_DENIED_18045` e `MOODLE_LAB_DENIED_18051` com os IDs dos respectivos bancos e execute o verificador com `--teacher` ou o verificador Windows com `--moodle`. O teste espera o aviso de indisponibilidade do Moodle em inglês. A conta sintética carece de matrícula nesse curso. O observador deve retornar somente o status e o verificador encerra a tentativa sem encaminhar dados ao host.
+
 Configuração inspirada no [ambiente Moodle Docker](https://github.com/moodlehq/moodle-docker). As versões de aplicação seguem o [catálogo de releases do Moodle](https://moodledev.io/general/releases).

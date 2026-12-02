@@ -95,6 +95,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
     let swappedAccountRejected = false;
     let replacedDocumentRejected = false;
     let sectionScenarioVerified = false;
+    let hiddenCourseDenied = false;
     if (authenticated) {
       await page.goto(`${origin}/my/courses.php`, { waitUntil: "domcontentloaded" });
       await page.waitForURL(`${origin}/login/index.php`);
@@ -175,6 +176,22 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
       assert.deepEqual(changedInterface, { status: "degraded" });
       await verifyEvidenceTransport(destination.href, changedInterface);
 
+      const hiddenCourseId = process.env["MOODLE_LAB_DENIED_" + port];
+      if (hiddenCourseId !== undefined) {
+        assert.match(hiddenCourseId, /^[1-9][0-9]{0,15}$/);
+        assert.notEqual(hiddenCourseId, observation.courseId);
+        const hiddenUrl = origin + "/course/view.php?id=" + hiddenCourseId;
+        await page.goto(hiddenUrl, { waitUntil: "domcontentloaded" });
+        await page.getByText("This course is currently unavailable to students", { exact: true }).waitFor();
+        const hidden = await page.evaluate(async expectedUrl => {
+          const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
+          return observeCoursePage(document, expectedUrl);
+        }, hiddenUrl);
+        assert.notEqual(hidden.status, "observed");
+        assert.deepEqual(Object.keys(hidden), ["status"]);
+        hiddenCourseDenied = true;
+      }
+
       await context.clearCookies();
       await page.goto(destination.href, { waitUntil: "domcontentloaded" });
       await page.waitForURL(`${origin}/login/index.php`);
@@ -207,7 +224,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
     }
     return {
       port, browser: browserVersion, ...landmarks, courseHeading, changedInterface, missingSession,
-      accountObservationStatus, swappedAccountRejected, replacedDocumentRejected, sectionScenarioVerified,
+      accountObservationStatus, swappedAccountRejected, replacedDocumentRejected, sectionScenarioVerified, hiddenCourseDenied,
     };
   } finally {
     await page.close();

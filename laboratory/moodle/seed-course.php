@@ -32,6 +32,16 @@ foreach ([1 => 'Synthetic Workshop', 2 => 'Synthetic Practice'] as $number => $t
     }
 }
 
+if (!$DB->record_exists('course', ['shortname' => 'MA-LAB-DENIED'])) {
+    $category = core_course_category::get_default();
+    create_course((object) [
+        'category' => $category->id,
+        'fullname' => 'Moodle Agent Hidden Synthetic Course',
+        'shortname' => 'MA-LAB-DENIED',
+        'visible' => 0,
+    ]);
+}
+
 $manual = enrol_get_plugin('manual');
 if (!$manual) {
     throw new RuntimeException('Manual enrolment is required in the lab.');
