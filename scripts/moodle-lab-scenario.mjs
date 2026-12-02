@@ -139,6 +139,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
         heading: courseTitle, language: landmarks.language,
       });
       let sections;
+      let busySections;
       if (process.env.MOODLE_LAB_SECTIONS === "1") {
         sections = await page.evaluate(async expectedUrl => {
           const { observeCourseSections } = await import("/__moodle-agent-lab-observer.js");
@@ -151,7 +152,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
           { number: 1, title: "Synthetic Workshop" },
           { number: 2, title: "Synthetic Practice" },
         ]);
-        const busySections = await page.evaluate(async expectedUrl => {
+        busySections = await page.evaluate(async expectedUrl => {
           const { observeCourseSections } = await import("/__moodle-agent-lab-observer.js");
           const main = document.querySelector("#region-main");
           const previous = main.getAttribute("aria-busy");
@@ -170,6 +171,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
       }
       checkDocument(before, await readDocumentIdentity(session));
       if (sections) {
+        await verifyEvidenceTransport(destination.href, busySections);
         await verifyEvidenceTransport(destination.href, sections);
         sectionScenarioVerified = true;
       }
