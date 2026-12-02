@@ -49,4 +49,6 @@ A etapa de operação privilegiada depende de aprovação vinculada à versão e
 
 ## Retomada no laboratório
 
-O coletor sintético agora devolve um checkpoint serializável. Ao retomar, relê o prefixo e confere o escopo e os hashes de página antes de avançar. Divergência encerra a tentativa e mantém o checkpoint anterior. A evidência é parcial para RF-14 e AC-13. A persistência em disco e a revalidação de sessão Moodle seguem pendentes.
+O coletor sintético devolve um checkpoint serializável. Ao retomar, relê o prefixo e confere o escopo e os hashes de página antes de avançar. Divergência encerra a tentativa e mantém o checkpoint anterior.
+
+O armazenamento de laboratório persiste checkpoints em diretórios de escopo separados. Os testes confirmaram leitura em outro processo, isolamento por instalação, conta, tarefa e filtro, snapshots concorrentes distintos e rejeição de corrupção. O verificador Chromium salvou, carregou e usou o checkpoint para retomar a coleta. `npm test` passou os 24 testes. A evidência continua parcial para RF-13/14 e AC-13. Permissões do diretório no Windows, retenção, recuperação após perda de energia e verificação da sessão Moodle exigem evidência própria. O armazenamento atual pressupõe um diretório de laboratório controlado pelo usuário; para reversão, remova somente esse diretório descartável e reverta o commit.

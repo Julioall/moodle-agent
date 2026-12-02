@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { assessCoverage } from "../dist/validation/coverage.js";
 import { collectSyntheticPages } from "../dist/agent-core/synthetic-collection.js";
+import { loadSyntheticCheckpoint, saveSyntheticCheckpoint } from "../dist/memory/synthetic-checkpoints.js";
 
 const playwrightPath = process.argv[2];
 if (!playwrightPath) throw new Error("Pass the full path to Playwright's index.mjs.");
@@ -92,9 +95,19 @@ try {
   assert.deepEqual(requestedPages, [firstUrl, secondUrl]);
   requestedPages.length = 0;
   const partial = await collectSyntheticPages(visit, scope, 1);
-  const resumed = await collectSyntheticPages(visit, scope, 2, undefined, partial.checkpoint);
-  assert.equal(resumed.coverage.status, "complete");
-  assert.equal(resumed.coverage.duplicates, 0);
+  const prefix = join(tmpdir(), "moodle-agent-perception-");
+  const checkpointDirectory = await mkdtemp(prefix);
+  try {
+    const reference = await saveSyntheticCheckpoint(checkpointDirectory, partial.checkpoint);
+    const stored = await loadSyntheticCheckpoint(checkpointDirectory, scope, reference);
+    assert.ok(stored);
+    const resumed = await collectSyntheticPages(visit, scope, 2, undefined, stored);
+    assert.equal(resumed.coverage.status, "complete");
+    assert.equal(resumed.coverage.duplicates, 0);
+  } finally {
+    assert.ok(checkpointDirectory.startsWith(prefix) && checkpointDirectory.length > prefix.length);
+    await rm(checkpointDirectory, { recursive: true, force: true });
+  }
   assert.deepEqual(requestedPages, [firstUrl, firstUrl, secondUrl]);
   requestedPages.length = 0;
   paginatedFixtures.set(firstUrl, fixture.replace('href="/table?page=2"', 'href="/table?page=2&mode=edit"'));
