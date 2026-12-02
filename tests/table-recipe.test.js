@@ -41,3 +41,16 @@ test("rejects partial, duplicate and divergent data", () => {
     { ...table, page: 2, filters: "closed" },
   ]), /Inconsistent table input/);
 });
+
+test("rejects non-text grouping values and invalid record identities", () => {
+  for (const record of [
+    { id: "a", cells: [42, "A"] },
+    { id: "a", cells: [null, "A"] },
+    { id: 42, cells: ["Aberto", "A"] },
+    { id: "", cells: ["Aberto", "A"] },
+  ]) {
+    const input = [{ ...table, expectedRecords: 1, records: [record] }];
+    assert.throws(() => runTableRecipe(recipe, input), /Invalid table record/);
+    assert.throws(() => runTableRecipe({ ...recipe, operation: "distinct-by-column" }, input), /Invalid table record/);
+  }
+});

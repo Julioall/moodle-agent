@@ -40,8 +40,11 @@ export function runTableRecipe(candidate: unknown, pages: readonly TablePage[]) 
     }
     for (const record of page.records) {
       const cell = record.cells[column];
-      if (record.cells.length !== page.columns.length || cell === undefined ||
-          cell.length > 256 || seen.has(record.id)) throw new Error("Invalid table record");
+      if (record.cells.length !== page.columns.length || typeof cell !== "string" ||
+          cell.length > 256 || typeof record.id !== "string" ||
+          !/^[A-Za-z0-9_-]{1,64}$/.test(record.id) || seen.has(record.id)) {
+        throw new Error("Invalid table record");
+      }
       seen.add(record.id);
       grouped.set(cell, (grouped.get(cell) ?? 0) + 1);
     }
