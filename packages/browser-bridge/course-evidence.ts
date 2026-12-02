@@ -39,3 +39,8 @@ export function parseCourseEvidence(value: unknown): CourseEvidence {
     observation: { status: "observed", courseId, heading: observation.heading, language: observation.language },
   };
 }
+
+export function acknowledgeCourseEvidence(value: unknown) {
+  const evidence = parseCourseEvidence(value);
+  return { version: 1, type: "lab.course-evidence.accepted", status: evidence.observation.status };
+}

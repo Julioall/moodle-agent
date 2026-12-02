@@ -1,4 +1,5 @@
 import { decodeNativeFrames, encodeNativeFrame } from "../browser-bridge/native-frame.js";
+import { acknowledgeCourseEvidence } from "../browser-bridge/course-evidence.js";
 
 function isProbe(message: unknown): boolean {
   return typeof message === "object" && message !== null && !Array.isArray(message) &&
@@ -9,8 +10,10 @@ function isProbe(message: unknown): boolean {
 
 try {
   for await (const message of decodeNativeFrames(process.stdin)) {
-    if (!isProbe(message)) throw new Error("Invalid probe envelope");
-    process.stdout.write(encodeNativeFrame({ version: 1, type: "transport.ready" }));
+    const reply = isProbe(message)
+      ? { version: 1, type: "transport.ready" }
+      : acknowledgeCourseEvidence(message);
+    process.stdout.write(encodeNativeFrame(reply));
     break;
   }
 } catch {

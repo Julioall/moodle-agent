@@ -68,6 +68,23 @@ async function checkProposal(page) {
   assert.equal(await page.locator("#proposal-details").isVisible(), false);
 }
 
+async function checkCourseEvidence(page) {
+  const input = {
+    version: 1, type: "lab.course-evidence",
+    sourceUrl: "http://127.0.0.1:18045/course/view.php?id=12",
+    observation: { status: "observed", courseId: "12", heading: "Curso sintético", language: "en" },
+  };
+  const send = message => page.evaluate(payload => new Promise(resolve => {
+    chrome.runtime.sendNativeMessage("org.moodle_agent.transport_probe", payload, reply => {
+      resolve(chrome.runtime.lastError ? { rejected: true } : { reply });
+    });
+  }), message);
+  assert.deepEqual(await send(input), {
+    reply: { version: 1, type: "lab.course-evidence.accepted", status: "observed" },
+  });
+  assert.deepEqual(await send({ ...input, sourceUrl: input.sourceUrl + "&edit=1" }), { rejected: true });
+}
+
 try {
   const { id } = await openPanel();
   register("Install", id);
@@ -76,8 +93,10 @@ try {
   const success = await openPanel();
   assert.equal(success.id, id);
   await checkStatus(success.page, "O motor local respondeu ao teste.");
+  await checkCourseEvidence(success.page);
   console.log(`Browser: ${await success.page.evaluate(() => navigator.userAgent)}`);
   console.log("Chrome started the registered host and the panel displayed the response.");
+  console.log("The registered host accepted scoped synthetic course evidence and rejected an altered route.");
   await context.close();
 
   register("Remove");
