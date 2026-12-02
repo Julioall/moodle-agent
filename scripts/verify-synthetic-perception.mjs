@@ -68,6 +68,25 @@ try {
     .replace('<a rel="next" href="/table?page=2">Próxima página</a>', "");
   const second = await observe(secondFixture);
   assert.equal(second.status, "observed");
+  html = secondFixture.replace("<main ", '<main aria-busy="true" ')
+    .replace(/<tbody>.*?<\/tbody>/s, "<tbody></tbody>");
+  await page.goto("https://fixture.invalid/");
+  const delayed = await page.evaluate(async () => {
+    const { observeSyntheticTable } = await import("/synthetic-table.js");
+    const root = document.querySelector("main");
+    const before = observeSyntheticTable(root);
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    const row = root.querySelector("tbody").insertRow();
+    row.dataset.recordId = "c";
+    row.insertCell().textContent = "Simulação C";
+    row.insertCell().textContent = "Aberta";
+    const whileBusy = observeSyntheticTable(root);
+    root.setAttribute("aria-busy", "false");
+    return { before, whileBusy, after: observeSyntheticTable(root) };
+  });
+  assert.deepEqual(delayed, {
+    before: { status: "unknown" }, whileBusy: { status: "unknown" }, after: second,
+  });
   const scope = { installationId: "fixture", accountScope: "synthetic", taskId: "test", filterKey: "all" };
   const evidence = observation => ({
     scope: { ...scope, filterKey: observation.filters },
