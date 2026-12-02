@@ -19,6 +19,7 @@ Baseline inicial de 2026-12-01. **Decisão** = preferência confirmada pelo resp
 | [Testes](testing-strategy.md) | Evidências de qualidade e gates |
 | [Aceitação](acceptance-criteria.md) | 15 critérios obrigatórios do MVP |
 | [Roadmap](roadmap.md) | Sequência, dependências e pendências |
+| [Estado do desenvolvimento](development-status.md) | Incrementos, evidências e próxima ação |
 | [ADRs](adr/README.md) | Decisões e propostas arquiteturais |
 | [Referências](references.md) | Fontes técnicas oficiais |
 

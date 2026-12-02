@@ -56,4 +56,10 @@ Estados: complete (escopo integral verificável), partial (parte conhecida), unk
 
 ## Evidência e checkpoints
 
+### Reconciliação de páginas no laboratório
+
+`assessCoverage` recebe evidências tipadas agrupadas por instalação, conta, tarefa e chave de filtros. A estratégia fornecedora deve normalizar os filtros, informar totais somente quando confiáveis e representar a sequência de páginas começando em 1. O reconciliador aceita páginas fora de ordem, exige sequência contígua até o fim para declarar cobertura completa e rejeita mistura de escopos, números inválidos ou páginas repetidas.
+
+IDs duplicados, totais conflitantes, múltiplos finais e contagem acima do total sinalizam inconsistência. Quando o total é zero, a coleta pode confirmar ausência e a proporção permanece nula. A consistência temporal permanece desconhecida. Estados de acesso, cancelamento e falha pertencem à camada responsável pela coleta.
+
 Registrar origem/URL sanitizada, horário, versão de ferramenta/estratégia, características Moodle, parâmetros/filtros, validações, HTML sanitizado, capturas quando necessárias, erros/tentativas, transformações e modelo/versão usado (ou nenhum). Referenciar objetos locais com hash de integridade e política de retenção. Não gravar segredos em URL/HTML. Checkpoint registra plano, versões, cursores, cobertura, orçamentos e escopo; retomada revalida autorização e atualidade, não mistura snapshots incompatíveis.

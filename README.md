@@ -2,7 +2,7 @@
 
 Desenvolver um agente capaz de compreender o ambiente Moodle, executar tarefas autorizadas, adquirir conhecimento operacional e transformar experiências em ferramentas de software reutilizáveis, validadas e progressivamente independentes de inteligência artificial.
 
-**Estado:** fundação documental, 2026-12-01. Nenhuma capacidade de execução ou compatibilidade foi certificada.
+**Estado:** fundação executável de laboratório. Consulte o [estado do desenvolvimento](docs/development-status.md) para reproduzir os testes e acompanhar os critérios do MVP.
 
 O produto é uma extensão de navegador com painel lateral e menu orbital, conectada a um motor local evolutivo. Destina-se inicialmente a professores e coordenadores. Usa a sessão autenticada do Moodle, sem exigir Web Service, plugin no servidor ou integração com o projeto anterior. O primeiro escopo é leitura consistente, não um catálogo predefinido de relatórios.
 
