@@ -56,4 +56,6 @@ node scripts/verify-windows-browser-probe.mjs (Join-Path $lab 'node_modules/play
 
 O cenário confirma que a segunda conta acessa o mesmo curso, mas seu ID diverge da referência original. O verificador encerra a tentativa da conta alternativa sem enviar evidência dessa conta ao host.
 
+O cenário também recarrega a página do curso na mesma URL e confirma que a identidade do documento mudou. A checagem de perfil, quando habilitada, abre uma aba temporária no mesmo contexto autenticado e fecha essa aba após a observação. O teste usa CDP somente no verificador Chromium.
+
 Configuração inspirada no [ambiente Moodle Docker](https://github.com/moodlehq/moodle-docker). As versões de aplicação seguem o [catálogo de releases do Moodle](https://moodledev.io/general/releases).

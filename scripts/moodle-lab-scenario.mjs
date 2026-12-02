@@ -1,18 +1,46 @@
 import assert from "node:assert/strict";
 
-async function readSelfProfile(page, origin, courseUrl) {
+async function configureLabPage(page, origin, observer) {
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    if (observer && url.href === origin + "/__moodle-agent-lab-observer.js") {
+      return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: observer });
+    }
+    return route.continue();
+  });
+  page.setDefaultTimeout(60000);
+  page.setDefaultNavigationTimeout(60000);
+}
+
+async function readSelfProfile(page, origin, courseUrl, observer) {
   const profiles = page.locator('#user-action-menu a[href$="/user/profile.php"]');
   assert.equal(await profiles.count(), 1);
   const href = new URL(await profiles.getAttribute("href"), courseUrl);
   assert.equal(href.href, origin + "/user/profile.php");
-  await page.goto(href.href, { waitUntil: "domcontentloaded" });
-  const account = await page.evaluate(async expectedOrigin => {
-    const { observeLabSelfProfile } = await import("/__moodle-agent-lab-observer.js");
-    return observeLabSelfProfile(document, expectedOrigin);
-  }, origin);
-  await page.goto(courseUrl, { waitUntil: "domcontentloaded" });
-  assert.equal(page.url(), courseUrl);
-  return account;
+  const profilePage = await page.context().newPage();
+  try {
+    await configureLabPage(profilePage, origin, observer);
+    await profilePage.goto(href.href, { waitUntil: "domcontentloaded" });
+    return await profilePage.evaluate(async expectedOrigin => {
+      const { observeLabSelfProfile } = await import("/__moodle-agent-lab-observer.js");
+      return observeLabSelfProfile(document, expectedOrigin);
+    }, origin);
+  } finally {
+    await profilePage.close();
+  }
+}
+
+async function readDocumentIdentity(session) {
+  const { frameTree: { frame } } = await session.send("Page.getFrameTree");
+  assert.ok(frame.id && frame.loaderId);
+  return { frameId: frame.id, loaderId: frame.loaderId, url: frame.url };
+}
+
+function checkDocument(before, after) {
+  if (before.frameId !== after.frameId || before.loaderId !== after.loaderId || before.url !== after.url) {
+    throw new Error("Course document changed during capture.");
+  }
 }
 
 function checkAccount(account, expectedAccount) {
@@ -33,16 +61,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
   const authenticated = observer !== null;
   const page = await context.newPage();
   try {
-    await page.route("**/*", route => {
-      const url = new URL(route.request().url());
-      if (url.origin !== origin) return route.abort();
-      if (observer && url.href === origin + "/__moodle-agent-lab-observer.js") {
-        return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: observer });
-      }
-      return route.continue();
-    });
-    page.setDefaultTimeout(60000);
-    page.setDefaultNavigationTimeout(60000);
+    await configureLabPage(page, origin, observer);
     const response = await page.goto(`${origin}/login/index.php`, { waitUntil: "domcontentloaded" });
     assert.equal(response?.status(), 200);
     const login = page.locator("form#login");
@@ -63,6 +82,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
     let missingSession = null;
     let accountObservationStatus = null;
     let swappedAccountRejected = false;
+    let replacedDocumentRejected = false;
     if (authenticated) {
       await page.goto(`${origin}/my/courses.php`, { waitUntil: "domcontentloaded" });
       await page.waitForURL(`${origin}/login/index.php`);
@@ -80,6 +100,8 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
       await heading.waitFor();
       courseHeading = await heading.textContent();
       assert.equal(courseHeading?.trim(), courseTitle);
+      const session = await context.newCDPSession(page);
+      const before = await readDocumentIdentity(session);
       const expectedAccount = process.env["MOODLE_LAB_ACCOUNT_" + port];
       if (expectedAccount !== undefined) {
         assert.match(expectedAccount, /^(unknown|[1-9][0-9]{0,15})$/);
@@ -90,7 +112,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
         assert.deepEqual(account, { status: "unknown" });
         accountObservationStatus = "unknown";
         if (expectedAccount !== "unknown") {
-          checkAccount(await readSelfProfile(page, origin, destination.href), expectedAccount);
+          checkAccount(await readSelfProfile(page, origin, destination.href, observer), expectedAccount);
           accountObservationStatus = "observed";
         }
       }
@@ -103,9 +125,18 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
         heading: courseTitle, language: landmarks.language,
       });
       if (accountObservationStatus === "observed") {
-        checkAccount(await readSelfProfile(page, origin, destination.href), expectedAccount);
+        checkAccount(await readSelfProfile(page, origin, destination.href, observer), expectedAccount);
       }
+      checkDocument(before, await readDocumentIdentity(session));
       await verifyEvidenceTransport(destination.href, observation);
+
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const replaced = await readDocumentIdentity(session);
+      assert.equal(replaced.url, before.url);
+      assert.equal(replaced.frameId, before.frameId);
+      assert.throws(() => checkDocument(before, replaced), /Course document changed during capture/);
+      replacedDocumentRejected = true;
+      await session.detach();
       changedInterface = await page.evaluate(async expectedUrl => {
         const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
         document.querySelector("header#page-header h1").hidden = true;
@@ -138,7 +169,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
         await logIn(login, "ma-lab-alternate");
         await page.waitForURL(destination.href);
         await heading.waitFor();
-        const alternate = await readSelfProfile(page, origin, destination.href);
+        const alternate = await readSelfProfile(page, origin, destination.href, observer);
         checkAccount(alternate, alternateAccount);
         assert.throws(() => checkAccount(alternate, expectedAccount), /did not match the authorized reference/);
         swappedAccountRejected = true;
@@ -146,7 +177,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
     }
     return {
       port, browser: browserVersion, ...landmarks, courseHeading, changedInterface, missingSession,
-      accountObservationStatus, swappedAccountRejected,
+      accountObservationStatus, swappedAccountRejected, replacedDocumentRejected,
     };
   } finally {
     await page.close();
