@@ -7,6 +7,7 @@ import { assessCoverage } from "../dist/validation/coverage.js";
 import { collectSyntheticPages } from "../dist/agent-core/synthetic-collection.js";
 import { loadSyntheticCheckpoint, saveSyntheticCheckpoint } from "../dist/memory/synthetic-checkpoints.js";
 import { runTableRecipe } from "../dist/tool-runtime/table-recipe.js";
+import { proposeSyntheticRecipe } from "../dist/model-providers/ollama-probe.js";
 
 const playwrightPath = process.argv[2];
 if (!playwrightPath) throw new Error("Pass the full path to Playwright's index.mjs.");
@@ -94,10 +95,16 @@ try {
   assert.equal(traversed.reason, "end");
   assert.equal(traversed.coverage.status, "complete");
   assert.deepEqual(requestedPages, [firstUrl, secondUrl]);
-  assert.deepEqual(runTableRecipe(
-    { version: 1, operation: "count-by-column", column: "Estado" },
-    traversed.pages.map(({ table }) => table),
-  ), [{ value: "Aberta", count: 2 }, { value: "Encerrada", count: 1 }]);
+  const expectedRecipe = { version: 1, operation: "count-by-column", column: "Estado" };
+  let recipe = expectedRecipe;
+  if (process.argv.includes("--propose")) {
+    const draft = await proposeSyntheticRecipe();
+    assert.equal(draft.status, "proposed");
+    assert.deepEqual(draft.recipe, expectedRecipe);
+    recipe = draft.recipe;
+  }
+  assert.deepEqual(runTableRecipe(recipe, traversed.pages.map(({ table }) => table)),
+    [{ value: "Aberta", count: 2 }, { value: "Encerrada", count: 1 }]);
   requestedPages.length = 0;
   const partial = await collectSyntheticPages(visit, scope, 1);
   const prefix = join(tmpdir(), "moodle-agent-perception-");

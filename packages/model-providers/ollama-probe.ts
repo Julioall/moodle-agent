@@ -10,7 +10,9 @@ function parseJson(text: string): unknown {
   }
 }
 
-export async function probeLocalModel(request: typeof fetch = fetch) {
+async function generateSyntheticJson(
+  prompt: string, format: object, request: typeof fetch,
+): Promise<unknown> {
   const response = await request(endpoint, {
     method: "POST",
     redirect: "error",
@@ -18,16 +20,11 @@ export async function probeLocalModel(request: typeof fetch = fetch) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       model,
-      prompt: 'Return a JSON object with the property "color" equal to "blue".',
-      format: {
-        type: "object",
-        properties: { color: { const: "blue" } },
-        required: ["color"],
-        additionalProperties: false,
-      },
+      prompt,
+      format,
       stream: false,
       keep_alive: 0,
-      options: { num_predict: 32, num_ctx: 1024, temperature: 0 },
+      options: { num_predict: 64, num_ctx: 1024, temperature: 0 },
     }),
   });
   if (!response.ok || !response.body) {
@@ -48,10 +45,44 @@ export async function probeLocalModel(request: typeof fetch = fetch) {
       !("response" in decoded) || typeof decoded.response !== "string") {
     throw new Error("Invalid local model envelope");
   }
-  const answer = parseJson(decoded.response);
+  return parseJson(decoded.response);
+}
+
+export async function probeLocalModel(request: typeof fetch = fetch) {
+  const answer = await generateSyntheticJson('Return a JSON object with the property "color" equal to "blue".', {
+    type: "object",
+    properties: { color: { const: "blue" } },
+    required: ["color"],
+    additionalProperties: false,
+  }, request);
   if (!answer || typeof answer !== "object" || Object.keys(answer).length !== 1 ||
       !("color" in answer) || answer.color !== "blue") {
     throw new Error("Invalid local model output");
   }
   return { model, color: "blue" } as const;
+}
+import { parseTableRecipe } from "../tool-runtime/table-recipe.js";
+
+
+const fixtureColumns = ["Atividade", "Estado"];
+
+export async function proposeSyntheticRecipe(request: typeof fetch = fetch) {
+  const candidate = await generateSyntheticJson(
+    'A synthetic table has the column "Atividade" (activity name) and "Estado" (activity status). ' +
+      'A user asks how many activities are in each status. Choose the column for grouping and propose a JSON recipe.',
+    {
+      type: "object",
+      properties: {
+        version: { const: 1 },
+        operation: { const: "count-by-column" },
+        column: { enum: fixtureColumns },
+      },
+      required: ["version", "operation", "column"],
+      additionalProperties: false,
+    },
+    request,
+  );
+  const recipe = parseTableRecipe(candidate);
+  if (!fixtureColumns.includes(recipe.column)) throw new Error("Recipe column is outside the laboratory scope");
+  return { status: "proposed", recipe } as const;
 }

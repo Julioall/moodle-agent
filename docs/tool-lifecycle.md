@@ -55,6 +55,6 @@ Ferramentas podem chamar outras por contratos, compartilhar componentes e refato
 
 ## Qualidade
 
-O runtime de laboratório aceita uma receita JSON v1 para agrupar e contar valores de uma coluna de tabela sintética. O contrato aceita apenas `version`, `operation` e `column`. Antes da contagem, exige páginas contíguas, filtros e cabeçalhos coerentes, identificadores únicos e reconciliação com o total declarado. O caminho executa sem modelo e sem capacidade de leitura externa. Autoria pelo agente, gates de aprovação, ativação, catálogo e execução isolada de código continuam pendentes.
+O runtime de laboratório aceita uma receita JSON v1 para agrupar e contar valores de uma coluna de tabela sintética. O contrato aceita apenas `version`, `operation` e `column`. Antes da contagem, exige páginas contíguas, filtros e cabeçalhos coerentes, identificadores únicos e reconciliação com o total declarado. O caminho executa sem modelo e sem capacidade de leitura externa. O cenário de autoria com modelo local gera somente uma proposta sintética para teste. Gates de aprovação, ativação, catálogo e execução isolada de código continuam pendentes.
 
 Medir precisão contra referência, completude, divergências, falhas, latência, recursos, custo IA, cobertura de testes, manutenibilidade e compatibilidade; registrar denominador, ambiente, amostra, versão e data. Testes escritos pela ferramenta não bastam. Nenhuma tool consolidada pode depender de chamada ao modelo para o caminho determinístico anunciado.
