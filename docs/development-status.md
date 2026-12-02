@@ -23,4 +23,6 @@ O build já produz a extensão de diagnóstico em `dist/extension`. A verificaç
 
 O lançador Windows e o registro reversível do host estão implementados. O teste direto confirmou resposta binária com stdin aberto. O teste do registro confirmou a criação e remoção de uma chave Chrome em HKCU usando um ID sintético. A escolha de um lançador .NET pequeno permite ao Chrome iniciar um executável Windows enquanto o motor permanece em TypeScript.
 
-Exercitar o painel em um perfil Chromium limpo e registrar o round-trip iniciado pelo navegador. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12. O caminho declarativo permanece disponível para o laboratório enquanto o isolamento de código gerado é avaliado.
+O teste de navegador demonstrou o round-trip na extensão Chromium de laboratório e a falha esperada após remoção do registro. A evidência cobre parte de P02 e RNF-06 em Windows com Chrome for Testing 159.0.8154.6. Veja os [comandos e limites](transport-probe.md).
+
+Avançar para a percepção em páginas sintéticas e o contrato declarativo de leitura. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12. O caminho declarativo permanece disponível para o laboratório enquanto o isolamento de código gerado é avaliado.

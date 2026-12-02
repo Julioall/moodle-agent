@@ -25,4 +25,16 @@ Após `npm run build`, execute `./scripts/build-windows-probe.ps1` com o SDK .NE
 
 Para configurar o Chrome, execute `./scripts/register-windows-probe.ps1 -Action Install -Browser Chrome -ExtensionId ID`, usando o ID da extensão de laboratório mostrado no navegador. O registro fica no usuário atual e a origem autorizada é exata. Remova o registro com `./scripts/register-windows-probe.ps1 -Action Remove -Browser Chrome`. O script recusa substituir ou remover um registro que aponte para outro manifesto. Remova o registro antes de mover o diretório. O seletor `Edge` usa a chave correspondente do Edge e ainda requer verificação.
 
-Foi observado um round-trip pelo executável com stdin aberto e a criação e remoção da chave Chrome com ID sintético. O navegador ainda precisa demonstrar que inicia esse executável e entrega a resposta ao painel.
+O Chrome for Testing 159.0.8154.6 em Windows iniciou o host registrado e o documento do painel mostrou a resposta. Após remover o registro e reiniciar o navegador com o mesmo perfil de teste, o painel informou falha. O teste abre o documento da extensão diretamente e verifica seu botão e texto de status. A abertura do painel pelo ícone da barra, o Edge e políticas institucionais ainda precisam de validação.
+
+Para reproduzir a integração, com a extensão e o lançador já compilados, use PowerShell 7:
+
+```powershell
+$lab = Join-Path (Get-Location) 'build/transport-browser-test'
+npm.cmd install --prefix $lab --ignore-scripts playwright@1.65.2
+$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $lab 'browsers'
+node (Join-Path $lab 'node_modules/playwright/cli.js') install chromium --no-shell
+node scripts/verify-windows-browser-probe.mjs (Join-Path $lab 'node_modules/playwright/index.mjs')
+```
+
+O teste requer que a chave Chrome do host de laboratório esteja livre. Ele cria um perfil descartável e remove a chave temporária e o perfil no encerramento.
