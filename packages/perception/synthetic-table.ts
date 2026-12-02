@@ -12,7 +12,7 @@ export type TablePage = Readonly<{
   records: readonly { id: string; cells: readonly string[] }[];
 }>;
 
-type Observation = TablePage | Readonly<{
+export type Observation = TablePage | Readonly<{
   status: "unknown" | "unavailable" | "forbidden" | "failed";
 }>;
 

@@ -31,6 +31,10 @@ O adaptador de laboratório extrai texto e IDs de duas páginas HTML sintéticas
 
 O build e os 12 testes do `npm test` passaram no Windows. Com o Playwright de laboratório configurado conforme a [prova de transporte](transport-probe.md), execute `node scripts/verify-synthetic-perception.mjs (Join-Path $lab 'node_modules/playwright/index.mjs')`. O verificador passou no Chromium 159.0.8154.6 e intercepta as requisições em memória, sem servidor externo.
 
+## Paginação no laboratório
+
+O coletor percorre duas páginas sintéticas no Chromium e reconcilia seus registros e URLs. O verificador registrou as duas requisições esperadas no cenário positivo e somente a primeira quando o link continha uma ação de edição. Os testes unitários verificaram orçamento, destino fora da rota, divergência de URL, negativa de acesso e descarte após cancelamento. `npm test` passou com 16 testes. O verificador de percepção e paginação passou no Chromium 159.0.8154.6. Evidência parcial para RF-02, RF-03, RNF-04 e AC-02/03/04/14, restrita às fixtures.
+
 ## Próximo incremento
 
-Integrar a observação e evidência a um fluxo declarativo de laboratório com links de paginação sintéticos e limites de coleta. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12.
+Preparar ambiente Moodle local com dados de laboratório e comparar o DOM real com o contrato de observação. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12.

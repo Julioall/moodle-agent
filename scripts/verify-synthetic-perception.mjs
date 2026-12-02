@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { assessCoverage } from "../dist/validation/coverage.js";
+import { collectSyntheticPages } from "../dist/agent-core/synthetic-collection.js";
 
 const playwrightPath = process.argv[2];
 if (!playwrightPath) throw new Error("Pass the full path to Playwright's index.mjs.");
@@ -12,6 +13,8 @@ const browser = await chromium.launch({ channel: "chromium" });
 try {
   const page = await browser.newPage();
   let html = fixture;
+  const requestedPages = [];
+  let paginatedFixtures = new Map();
   await page.route("**/*", route => {
     const url = route.request().url();
     if (url === "https://fixture.invalid/") {
@@ -19,6 +22,10 @@ try {
     }
     if (url === "https://fixture.invalid/synthetic-table.js") {
       return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: moduleSource });
+    }
+    if (paginatedFixtures.has(url)) {
+      requestedPages.push(url);
+      return route.fulfill({ contentType: "text/html; charset=utf-8", body: paginatedFixtures.get(url) });
     }
     return route.abort();
   });
@@ -43,7 +50,8 @@ try {
   });
   const secondFixture = fixture.replace('data-page="1"', 'data-page="2"')
     .replace('data-next="2"', 'data-next="end"')
-    .replace(/<tbody>.*?<\/tbody>/s, '<tbody><tr data-record-id="c"><td>Simulação C</td><td>Aberta</td></tr></tbody>');
+    .replace(/<tbody>.*?<\/tbody>/s, '<tbody><tr data-record-id="c"><td>Simulação C</td><td>Aberta</td></tr></tbody>')
+    .replace('<a rel="next" href="/table?page=2">Próxima página</a>', "");
   const second = await observe(secondFixture);
   assert.equal(second.status, "observed");
   const scope = { installationId: "fixture", accountScope: "synthetic", taskId: "test", filterKey: "all" };
@@ -60,6 +68,33 @@ try {
   assert.equal(assessCoverage(scope, [evidence(first), evidence(duplicate)]).status, "inconsistent");
   const filtered = await observe(secondFixture.replace('filters="all"', 'filters="open"'));
   assert.throws(() => assessCoverage(scope, [evidence(first), evidence(filtered)]), /different collection scope/);
+
+  const firstUrl = "https://fixture.invalid/table?page=1";
+  const secondUrl = "https://fixture.invalid/table?page=2";
+  paginatedFixtures = new Map([[firstUrl, fixture], [secondUrl, secondFixture]]);
+  async function visit(url) {
+    await page.goto(url, { timeout: 5000 });
+    return page.evaluate(async () => {
+      const { observeSyntheticTable } = await import("/synthetic-table.js");
+      const root = document.querySelector("main");
+      const links = root.querySelectorAll(':scope > a[rel="next"]');
+      return {
+        url: location.href,
+        nextHref: links.length === 0 ? null :
+          links.length === 1 ? links[0].getAttribute("href") ?? "" : "",
+        observation: observeSyntheticTable(root),
+      };
+    });
+  }
+  const traversed = await collectSyntheticPages(visit, scope, 2);
+  assert.equal(traversed.reason, "end");
+  assert.equal(traversed.coverage.status, "complete");
+  assert.deepEqual(requestedPages, [firstUrl, secondUrl]);
+  requestedPages.length = 0;
+  paginatedFixtures.set(firstUrl, fixture.replace('href="/table?page=2"', 'href="/table?page=2&mode=edit"'));
+  const rejected = await collectSyntheticPages(visit, scope, 2);
+  assert.equal(rejected.reason, "failed");
+  assert.deepEqual(requestedPages, [firstUrl]);
 
   for (const [variant, status] of [
     [fixture.replace('fixture="moodle-table-v1"', 'fixture="different"'), "unknown"],

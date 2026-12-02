@@ -10,6 +10,8 @@
 
 Uma tabela observada produz registros e metadados que podem alimentar a reconciliação de cobertura. Estados simulados de acesso negado, sessão expirada e carregamento produzem apenas o status. Os marcadores da fixture são dados de teste. A prova ainda exige identificação independente de sessão, contexto e capacidades antes de uma coleta real.
 
+O coletor de laboratório inicia em `https://fixture.invalid/table?page=1` e só avança se houver um único link de continuação com o caminho relativo exato da página seguinte. Confere a URL observada, o número da página, a chave dos filtros e a sequência de colunas antes de aceitar registros. O limite é de 1 a 20 páginas por execução. O retorno preserva as URLs e tabelas aceitas, a cobertura reconciliada e um motivo de encerramento separado. O sinal de cancelamento é entregue ao adaptador; uma resposta que chega após o cancelamento é descartada.
+
 Nível 1: título, URL sanitizada, contexto e navegação. Nível 2: headings, roles, rótulos, tabelas, links e controles. Nível 3: registros estruturados e metadados. Nível 4: fragmento sanitizado e visual sob demanda. Não enviar DOM completo por padrão. Não ler campos ocultos de sessão, segredos ou outros domínios sem autorização.
 
 Referência de elemento deve ser opaca, vinculada a pageId/revisão e expirar quando DOM/navegação mudar. Resolver por papel/nome acessível, atributos estáveis e contexto, com unicidade e validação; não clicar no primeiro de múltiplos resultados. Observar de novo quando necessário.
