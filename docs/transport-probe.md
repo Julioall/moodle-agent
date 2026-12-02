@@ -17,4 +17,12 @@ O round-trip verifica enquadramento e contrato sintético. Identidade do host, a
 
 O build empacota a extensão Manifest V3 em `dist/extension`. No Chromium, use **Carregar sem compactação** em `chrome://extensions` com o modo de desenvolvedor ativo. Fixe a extensão na barra e selecione o ícone para abrir o painel lateral. O botão **Testar conexão** envia a requisição sintética ao host `org.moodle_agent.transport_probe` e aguarda até cinco segundos. Em um perfil sem esse host, o painel deve informar que o teste falhou. Desinstale a extensão pela mesma página ao encerrar o teste.
 
-O pacote solicita somente `nativeMessaging` e `sidePanel`. O teste automatizado do painel simula a API do navegador para verificar resposta válida, versão incompatível, desconexão e liberação dos ouvintes. A validação do round-trip pelo próprio navegador ainda depende de um lançador nativo e do registro de laboratório.
+O pacote solicita somente `nativeMessaging` e `sidePanel`. O teste automatizado do painel simula a API do navegador para verificar resposta válida, versão incompatível, desconexão e liberação dos ouvintes.
+
+## Lançador Windows
+
+Após `npm run build`, execute `./scripts/build-windows-probe.ps1` com o SDK .NET 10 e Node.js 24. O pacote usa o runtime .NET 10 da máquina e inclui uma cópia local do Node.js. O executável em `dist/windows-probe` encaminha os bytes para a prova TypeScript em `dist/local-engine`. Preserve essa disposição dos diretórios.
+
+Para configurar o Chrome, execute `./scripts/register-windows-probe.ps1 -Action Install -Browser Chrome -ExtensionId ID`, usando o ID da extensão de laboratório mostrado no navegador. O registro fica no usuário atual e a origem autorizada é exata. Remova o registro com `./scripts/register-windows-probe.ps1 -Action Remove -Browser Chrome`. O script recusa substituir ou remover um registro que aponte para outro manifesto. Remova o registro antes de mover o diretório. O seletor `Edge` usa a chave correspondente do Edge e ainda requer verificação.
+
+Foi observado um round-trip pelo executável com stdin aberto e a criação e remoção da chave Chrome com ID sintético. O navegador ainda precisa demonstrar que inicia esse executável e entrega a resposta ao painel.

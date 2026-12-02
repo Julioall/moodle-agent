@@ -21,4 +21,6 @@ O segundo incremento validou enquadramento binário, limite de comprimento, UTF-
 
 O build já produz a extensão de diagnóstico em `dist/extension`. A verificação do pacote e os cenários do painel com API simulada elevaram a suíte a 12 testes aprovados, sem falhas ou ignorados. A evidência de RNF-06 e RNF-10 segue parcial.
 
-Preparar o lançador nativo e o registro reversível do host de laboratório para exercitar a conexão em um perfil Chromium limpo. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12. O caminho declarativo permanece disponível para o laboratório enquanto o isolamento de código gerado é avaliado.
+O lançador Windows e o registro reversível do host estão implementados. O teste direto confirmou resposta binária com stdin aberto. O teste do registro confirmou a criação e remoção de uma chave Chrome em HKCU usando um ID sintético. A escolha de um lançador .NET pequeno permite ao Chrome iniciar um executável Windows enquanto o motor permanece em TypeScript.
+
+Exercitar o painel em um perfil Chromium limpo e registrar o round-trip iniciado pelo navegador. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12. O caminho declarativo permanece disponível para o laboratório enquanto o isolamento de código gerado é avaliado.

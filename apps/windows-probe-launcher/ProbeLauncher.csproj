@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <BaseOutputPath>../../build/windows-probe-launcher/bin/</BaseOutputPath>
+    <BaseIntermediateOutputPath>../../build/windows-probe-launcher/obj/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+</Project>
