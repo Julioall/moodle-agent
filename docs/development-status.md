@@ -64,3 +64,7 @@ node --input-type=module -e 'import {probeLocalModel} from "./dist/model-provide
 ```
 
 No Windows com Ollama 0.40.19, a execução retornou `{ model: 'gemma3:1b', color: 'blue' }`. Os 27 testes de `npm test` passaram, incluindo rejeição de campos inesperados, JSON malformado e resposta parcial ou excedente. O comando e seus testes seguem o [contrato oficial de geração do Ollama](https://docs.ollama.com/api/generate).
+
+## Receita declarativa de laboratório
+
+Uma receita JSON v1 valida e agrupa valores de uma coluna em dados sintéticos já coletados. A execução é determinística e independe de IA. A suíte verifica tabelas completas, vazias, parciais, duplicadas e divergentes, bem como operações e campos inesperados. O verificador Chromium aplicou a receita às duas páginas sintéticas e comparou a contagem com o resultado esperado. A evidência para RF-08, RF-16 e AC-10 é parcial, pois a receita ainda não participa da cadeia de geração, aprovação e disponibilização de uma ferramenta consolidada.

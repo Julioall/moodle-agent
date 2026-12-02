@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { runTableRecipe } from "../dist/tool-runtime/table-recipe.js";
+
+const recipe = { version: 1, operation: "count-by-column", column: "Estado" };
+const table = {
+  status: "observed", page: 1, nextPage: null, expectedRecords: 3, filters: "all",
+  columns: ["Estado", "Local"],
+  records: [
+    { id: "a", cells: ["Aberto", "A"] },
+    { id: "b", cells: ["Fechado", "B"] },
+    { id: "c", cells: ["Aberto", "C"] },
+  ],
+};
+
+test("runs a declarative grouping offline from a complete input", () => {
+  const result = runTableRecipe(JSON.parse(JSON.stringify(recipe)), [table]);
+  assert.deepEqual(result, [{ value: "Aberto", count: 2 }, { value: "Fechado", count: 1 }]);
+  const empty = runTableRecipe(recipe, [{ ...table, expectedRecords: 0, records: [] }]);
+  assert.deepEqual(empty, []);
+});
+
+test("rejects extra fields, unknown operations and ambiguous columns", () => {
+  assert.throws(() => runTableRecipe({ ...recipe, args: ["unsafe"] }, [table]), /Invalid table recipe/);
+  assert.throws(() => runTableRecipe({ ...recipe, operation: "write" }, [table]), /Invalid table recipe/);
+  assert.throws(() => runTableRecipe(recipe, [{ ...table, columns: ["Estado", "Estado"] }]), /ambiguous/);
+});
+
+test("rejects partial, duplicate and divergent data", () => {
+  assert.throws(() => runTableRecipe(recipe, [{ ...table, expectedRecords: 4 }]), /Incomplete table input/);
+  assert.throws(() => runTableRecipe(recipe, [{ ...table, expectedRecords: null }]), /Unknown table coverage/);
+  assert.throws(() => runTableRecipe(recipe, [{ ...table, records: [table.records[0], table.records[0]] }]), /Invalid table record/);
+  assert.throws(() => runTableRecipe(recipe, [
+    { ...table, nextPage: 2 },
+    { ...table, page: 2, filters: "closed" },
+  ]), /Inconsistent table input/);
+});

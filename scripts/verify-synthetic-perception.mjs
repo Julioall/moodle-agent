@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { assessCoverage } from "../dist/validation/coverage.js";
 import { collectSyntheticPages } from "../dist/agent-core/synthetic-collection.js";
 import { loadSyntheticCheckpoint, saveSyntheticCheckpoint } from "../dist/memory/synthetic-checkpoints.js";
+import { runTableRecipe } from "../dist/tool-runtime/table-recipe.js";
 
 const playwrightPath = process.argv[2];
 if (!playwrightPath) throw new Error("Pass the full path to Playwright's index.mjs.");
@@ -93,6 +94,10 @@ try {
   assert.equal(traversed.reason, "end");
   assert.equal(traversed.coverage.status, "complete");
   assert.deepEqual(requestedPages, [firstUrl, secondUrl]);
+  assert.deepEqual(runTableRecipe(
+    { version: 1, operation: "count-by-column", column: "Estado" },
+    traversed.pages.map(({ table }) => table),
+  ), [{ value: "Aberta", count: 2 }, { value: "Encerrada", count: 1 }]);
   requestedPages.length = 0;
   const partial = await collectSyntheticPages(visit, scope, 1);
   const prefix = join(tmpdir(), "moodle-agent-perception-");
