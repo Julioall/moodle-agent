@@ -187,8 +187,8 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
           const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
           return observeCoursePage(document, expectedUrl);
         }, hiddenUrl);
-        assert.notEqual(hidden.status, "observed");
-        assert.deepEqual(Object.keys(hidden), ["status"]);
+        assert.deepEqual(hidden, { status: "forbidden" });
+        await verifyEvidenceTransport(hiddenUrl, hidden);
         hiddenCourseDenied = true;
       }
 

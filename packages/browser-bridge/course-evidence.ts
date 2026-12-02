@@ -24,7 +24,8 @@ export function parseCourseEvidence(value: unknown): CourseEvidence {
 
   const observation = value.observation;
   if (objectFields(observation, ["status"]) &&
-      (observation.status === "unknown" || observation.status === "unavailable" || observation.status === "degraded")) {
+      (observation.status === "unknown" || observation.status === "unavailable" ||
+       observation.status === "forbidden" || observation.status === "degraded")) {
     return { version: 1, type: "lab.course-evidence", sourceUrl, observation: { status: observation.status } };
   }
   if (!objectFields(observation, ["status", "courseId", "heading", "language"]) ||

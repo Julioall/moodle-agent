@@ -12,10 +12,12 @@ function pageFixture({
     URL: url,
     body: { id: bodyId },
     documentElement: { lang },
+    querySelector() { return null; },
     querySelectorAll(selector) {
       if (selector === "header#page-header h1") {
         return headings.map(innerText => ({ innerText, checkVisibility: () => visible }));
       }
+      if (selector === "#region-main #notice.generalbox") return [];
       assert.equal(selector, "#region-main");
       return Array.from({ length: regionCount });
     },
@@ -26,6 +28,17 @@ test("observes the course heading and identifier for the intended route", () => 
   assert.deepEqual(observeCoursePage(pageFixture(), expected), {
     status: "observed", courseId: "12", heading: "Synthetic course", language: "en",
   });
+});
+
+test("recognizes explicit visible denial only on the expected course route", () => {
+  const document = pageFixture({ bodyId: "page-course-view", headings: [] });
+  const query = document.querySelectorAll;
+  const notice = { innerText: "This course is currently unavailable to students", checkVisibility: () => true };
+  document.querySelectorAll = selector => selector === "#region-main #notice.generalbox" ? [notice] : query(selector);
+  assert.deepEqual(observeCoursePage(document, expected), { status: "forbidden" });
+  assert.deepEqual(observeCoursePage(document, expected.replace("id=12", "id=13")), { status: "unknown" });
+  notice.checkVisibility = () => false;
+  assert.deepEqual(observeCoursePage(document, expected), { status: "unknown" });
 });
 
 test("recognizes login without accepting a different origin, course or query", () => {

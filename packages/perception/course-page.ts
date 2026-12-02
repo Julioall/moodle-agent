@@ -1,6 +1,6 @@
 export type CoursePageObservation =
   | Readonly<{ status: "observed"; courseId: string; heading: string; language: string }>
-  | Readonly<{ status: "unknown" | "unavailable" | "degraded" }>;
+  | Readonly<{ status: "unknown" | "unavailable" | "forbidden" | "degraded" }>;
 
 export function observeLabAccount(document: Document, expectedOrigin: string) {
   const actual = new URL(document.URL);
@@ -55,13 +55,21 @@ export function observeCoursePage(document: Document, expectedUrl: string): Cour
     return { status: "unavailable" };
   }
   const courseId = /^\/course\/view\.php\?id=([1-9][0-9]*)$/.exec(actual.pathname + actual.search)?.[1];
-  if (!courseId || actual.href !== expected.href || !document.body?.id.startsWith("page-course-view-")) {
+  if (!courseId || actual.href !== expected.href) {
     return { status: "unknown" };
   }
+  const language = document.documentElement.lang;
+  if (language === "en" && !document.querySelector('#region-main li[data-for="section"]')) {
+    const notices = document.querySelectorAll<HTMLElement>("#region-main #notice.generalbox");
+    if (notices.length === 1 && notices[0]?.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
+        notices[0].innerText.trim() === "This course is currently unavailable to students") {
+      return { status: "forbidden" };
+    }
+  }
+  if (!document.body?.id.startsWith("page-course-view-")) return { status: "unknown" };
   const headings = document.querySelectorAll<HTMLElement>("header#page-header h1");
   const heading = headings[0];
   const regions = document.querySelectorAll("#region-main");
-  const language = document.documentElement.lang;
   if (!heading || headings.length !== 1 || regions.length !== 1 ||
       !heading.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ||
       !/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/.test(language)) {
