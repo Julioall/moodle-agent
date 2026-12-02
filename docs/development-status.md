@@ -13,6 +13,10 @@ O primeiro incremento implementa a reconciliação de cobertura para páginas si
 
 Verificado em Windows com Node.js 24.22.1 e npm 11.19.1. Execute `npm ci --ignore-scripts` e `npm test`. O build passou e os cinco testes passaram, sem falhas nem testes ignorados.
 
+## Prova de transporte local
+
+O segundo incremento validou enquadramento binário, limite de comprimento, UTF-8 estrito, um envelope v1 sintético e encerramento em subprocesso. São evidências parciais para P02, P08 e T08, no escopo de G1–G2. Em Windows, `npm test` passou com 10 testes, sem falhas ou ignorados. Os [detalhes da prova](transport-probe.md) registram os limites e a reversão.
+
 ## Próximo incremento
 
-Especificar o envelope da ponte e montar uma prova local de transporte com mensagens sintéticas. O transporte precisa de testes para enquadramento, limite de tamanho, encerramento e mensagens malformadas. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12. O caminho declarativo permanece disponível para o laboratório enquanto o isolamento de código gerado é avaliado.
+Empacotar extensão de laboratório com interface de diagnóstico da conexão e exercitar a prova em um navegador Chromium com perfil limpo. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12. O caminho declarativo permanece disponível para o laboratório enquanto o isolamento de código gerado é avaliado.
