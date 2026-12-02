@@ -61,6 +61,8 @@ O estado `forbidden` é aceito também no envelope v1 de observação de curso. 
 
 ## Pacote local de diagnóstico
 
+O ZIP `203806eb` passou na conferência do SHA-256 externo e dos hashes do inventário extraído. O ensaio com `--bundle` registrou o host a partir do próprio diretório extraído e confirmou conexão e desconexão após remoção, em Edge 158.0.4370.45 e Chrome for Testing 159.0.8154.6.
+
 O ensaio de recuperação também passou com o pacote `655dbc22` como candidato e `0950c8f4` como versão anterior. O painel confirmou a conexão no candidato íntegro, sinalizou a falha após a retirada do módulo de transporte na cópia descartável e voltou a confirmar a conexão com a versão anterior. Após cada remoção do registro de teste, o painel sinalizou a ausência do host.
 
 Em um checkout limpo no Windows, execute `npm ci --ignore-scripts`, `npm run build`, `./scripts/build-windows-probe.ps1` e `./scripts/package-windows-lab.ps1`. O empacotador gera em `artifacts/` um ZIP com a extensão, o host Windows, seu runtime Node local e o guia de instalação e remoção. Usa uma lista explícita de entradas e exclui manifestações de registro geradas, perfis, dados de laboratório e logs. O manifesto interno registra o commit e os hashes dos arquivos, e o arquivo externo registra o hash do ZIP. Esse pacote é para uso local de laboratório. Distribuição a terceiros segue P09.
