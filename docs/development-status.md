@@ -52,3 +52,15 @@ A etapa de operação privilegiada depende de aprovação vinculada à versão e
 O coletor sintético devolve um checkpoint serializável. Ao retomar, relê o prefixo e confere o escopo e os hashes de página antes de avançar. Divergência encerra a tentativa e mantém o checkpoint anterior.
 
 O armazenamento de laboratório persiste checkpoints em diretórios de escopo separados. Os testes confirmaram leitura em outro processo, isolamento por instalação, conta, tarefa e filtro, snapshots concorrentes distintos e rejeição de corrupção. O verificador Chromium salvou, carregou e usou o checkpoint para retomar a coleta. `npm test` passou os 24 testes. A evidência continua parcial para RF-13/14 e AC-13. Permissões do diretório no Windows, retenção, recuperação após perda de energia e verificação da sessão Moodle exigem evidência própria. O armazenamento atual pressupõe um diretório de laboratório controlado pelo usuário; para reversão, remova somente esse diretório descartável e reverta o commit.
+
+## Inferência local de laboratório
+
+A prova envia um prompt constante e sintético ao Ollama no loopback, usando `gemma3:1b`, com prazo de 30 segundos e limite de 32 KiB na resposta. A saída passa por validação independente e produz apenas o nome do modelo e o valor esperado. O verificador não oferece entradas de usuário ou Moodle, planejamento ou execução de ferramentas. A evidência cobre parte de P03 e RF-16.
+
+Execute `npm run build` e, com o Ollama em execução no endereço padrão, confirme a instalação do modelo com `ollama list`. A prova pode ser reproduzida com:
+
+```powershell
+node --input-type=module -e 'import {probeLocalModel} from "./dist/model-providers/ollama-probe.js"; console.log(await probeLocalModel())'
+```
+
+No Windows com Ollama 0.40.19, a execução retornou `{ model: 'gemma3:1b', color: 'blue' }`. Os 27 testes de `npm test` passaram, incluindo rejeição de campos inesperados, JSON malformado e resposta parcial ou excedente. O comando e seus testes seguem o [contrato oficial de geração do Ollama](https://docs.ollama.com/api/generate).
