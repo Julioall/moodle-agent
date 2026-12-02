@@ -25,6 +25,28 @@ export function observeLabAccount(document: Document, expectedOrigin: string) {
   return { status: "observed", accountId: id } as const;
 }
 
+export function observeLabSelfProfile(document: Document, expectedOrigin: string) {
+  if (!["http://127.0.0.1:18045", "http://127.0.0.1:18051"].includes(expectedOrigin) ||
+      document.URL !== expectedOrigin + "/user/profile.php" || document.body?.id !== "page-user-profile") {
+    return { status: "unknown" } as const;
+  }
+  const markers = document.querySelectorAll<HTMLAnchorElement>(
+    '#region-main .editprofile a[href*="/user/edit.php?id="]',
+  );
+  const href = markers[0]?.getAttribute("href");
+  if (markers.length !== 1 || !href) return { status: "unknown" } as const;
+  let target: URL;
+  try {
+    target = new URL(href, document.URL);
+  } catch {
+    return { status: "unknown" } as const;
+  }
+  if (target.origin !== expectedOrigin || target.pathname !== "/user/edit.php" ||
+      target.username || target.password || target.hash) return { status: "unknown" } as const;
+  const query = /^\?id=([1-9][0-9]{0,15})(?:&course=1)?&returnto=profile$/.exec(target.search);
+  return query?.[1] ? { status: "observed", accountId: query[1] } as const : { status: "unknown" } as const;
+}
+
 export function observeCoursePage(document: Document, expectedUrl: string): CoursePageObservation {
   const actual = new URL(document.URL);
   const expected = new URL(expectedUrl);

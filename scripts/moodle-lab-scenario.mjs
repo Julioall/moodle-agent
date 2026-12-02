@@ -1,5 +1,20 @@
 import assert from "node:assert/strict";
 
+async function checkSelfProfile(page, origin, courseUrl, expectedAccount) {
+  const profiles = page.locator('#user-action-menu a[href$="/user/profile.php"]');
+  assert.equal(await profiles.count(), 1);
+  const href = new URL(await profiles.getAttribute("href"), courseUrl);
+  assert.equal(href.href, origin + "/user/profile.php");
+  await page.goto(href.href, { waitUntil: "domcontentloaded" });
+  const account = await page.evaluate(async expectedOrigin => {
+    const { observeLabSelfProfile } = await import("/__moodle-agent-lab-observer.js");
+    return observeLabSelfProfile(document, expectedOrigin);
+  }, origin);
+  assert.deepEqual(account, { status: "observed", accountId: expectedAccount });
+  await page.goto(courseUrl, { waitUntil: "domcontentloaded" });
+  assert.equal(page.url(), courseUrl);
+}
+
 export async function runMoodleLabScenario(context, browserVersion, port, observer, verifyEvidenceTransport) {
   assert.ok(["18045", "18051"].includes(port));
   const origin = "http://127.0.0.1:" + port;
@@ -61,10 +76,12 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
           const { observeLabAccount } = await import("/__moodle-agent-lab-observer.js");
           return observeLabAccount(document, expectedOrigin);
         }, origin);
-        assert.deepEqual(account, expectedAccount === "unknown"
-          ? { status: "unknown" }
-          : { status: "observed", accountId: expectedAccount });
-        accountObservationStatus = account.status;
+        assert.deepEqual(account, { status: "unknown" });
+        accountObservationStatus = "unknown";
+        if (expectedAccount !== "unknown") {
+          await checkSelfProfile(page, origin, destination.href, expectedAccount);
+          accountObservationStatus = "observed";
+        }
       }
       const observation = await page.evaluate(async expectedUrl => {
         const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
@@ -74,7 +91,10 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
         status: "observed", courseId: destination.searchParams.get("id"),
         heading: courseTitle, language: landmarks.language,
       });
-      await verifyEvidenceTransport(destination.href, observation);
+        if (accountObservationStatus === "observed") {
+          await checkSelfProfile(page, origin, destination.href, expectedAccount);
+        }
+        await verifyEvidenceTransport(destination.href, observation);
       changedInterface = await page.evaluate(async expectedUrl => {
         const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
         document.querySelector("header#page-header h1").hidden = true;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { observeCoursePage, observeLabAccount } from "../dist/perception/course-page.js";
+import { observeCoursePage, observeLabAccount, observeLabSelfProfile } from "../dist/perception/course-page.js";
 
 const expected = "http://127.0.0.1:18045/course/view.php?id=12";
 
@@ -62,4 +62,19 @@ test("observes only an unambiguous same-origin laboratory account link", () => {
   assert.deepEqual(observeLabAccount({
     URL: origin + "/login/index.php", body: { id: "page-login-index" },
   }, origin), { status: "unavailable" });
+});
+
+test("uses only the profile marker on the exact self-profile page", () => {
+  const origin = "http://127.0.0.1:18045";
+  const self = origin + "/user/profile.php";
+  const marker = "/user/edit.php?id=12&returnto=profile";
+  const page = (url, links) => ({
+    URL: url, body: { id: "page-user-profile" },
+    querySelectorAll: () => links.map(href => ({ getAttribute: () => href })),
+  });
+  assert.deepEqual(observeLabSelfProfile(page(self, [marker]), origin), { status: "observed", accountId: "12" });
+  for (const [url, links] of [
+    [self + "?id=12", [marker]], [self, [marker, marker]], [self, [marker + "&extra=1"]],
+    [self, ["http://127.0.0.1:18051" + marker]], [self, []],
+  ]) assert.deepEqual(observeLabSelfProfile(page(url, links), origin), { status: "unknown" });
 });

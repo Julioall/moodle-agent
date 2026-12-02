@@ -35,4 +35,6 @@ Ambiente verificado no Windows com Docker e Chrome for Testing 159.0.8154.6. Moo
 
 Em ambos os ambientes, a estratégia de identificação pelo link de perfil no menu da conta retornou `unknown`. Com a sessão removida e a página redirecionada ao login, retornou `unavailable`. O teste não enviou identificadores de conta ao host. Para reproduzir, defina `MOODLE_LAB_ACCOUNT_18045=unknown` e `MOODLE_LAB_ACCOUNT_18051=unknown` no ambiente do verificador autenticado.
 
+Com os identificadores da fixture obtidos separadamente no banco de laboratório e fornecidos nas mesmas variáveis, o verificador confirmou a correspondência antes e depois da observação nas duas versões. Foram duas visitas adicionais à página de próprio perfil e dois retornos ao curso na mesma aba de teste. O observador leu apenas a rota do marcador de perfil e não clicou no link de edição. O resultado registrado contém o estado da verificação, sem expor o ID.
+
 Registrar versão exata, navegador/SO, tema, idioma, papel, plugins relevantes, fixtures, commit e resultado. Proposta inicial: Boost e Classic, pt-BR e en, professor e coordenador conforme permissões reais. Customizações são avaliadas sob demanda; compatibilidade potencial não é certificação. Suporte a versão legada não significa recomendação de uso inseguro.
