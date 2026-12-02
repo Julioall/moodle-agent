@@ -2,6 +2,8 @@
 
 Esta composição executa um Moodle descartável por projeto Docker, com banco PostgreSQL em rede privada e porta web vinculada a 127.0.0.1. Use apenas dados e contas sintéticos. Os volumes persistem entre reinícios. As imagens estão fixadas por digest.
 
+A porta do PHP dentro do contêiner deve coincidir com a porta publicada e com a de `wwwroot`. O Moodle compara a porta configurada com `SERVER_PORT`; portas distintas causaram redirecionamento repetido para o login no Moodle 5.1.9. Para aplicar a configuração corrigida a um laboratório já instalado, execute novamente `up -d --wait` com as mesmas variáveis e o mesmo nome de projeto. Isso recria o contêiner web quando necessário e preserva os volumes.
+
 | Série | Tag Moodle | Commit | Projeto | Porta | Raiz HTTP |
 |---|---|---|---|---|---|
 | 4.5 | v4.5.16 | `69ef83ad2948db19595106671f03a1429679c870` | moodle-agent-lab45 | 18045 | `.` |
