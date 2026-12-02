@@ -1,27 +1,14 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { readTableDraft } from "../dist/tool-builder/table-draft.js";
 import { runTableRecipe } from "../dist/tool-runtime/table-recipe.js";
 import { tableReviewFixture } from "../dist/tool-runtime/table-review-fixture.js";
+import { loadDraftForReview } from "./table-draft-reference.mjs";
 
 const [path, expectedDigest, expectedColumn = "Estado", expectedOperation = "count-by-column", ...extra] = process.argv.slice(2);
-const expectedResults = new Map([
-  ["Estado", [{ value: "Encerrada", count: 2 }, { value: "Aberta", count: 1 }]],
-  ["Atividade", [{ value: "Oficina", count: 1 }, { value: "Simulação", count: 1 }, { value: "Prática", count: 1 }]],
-]);
-if (!path || !/^[a-f0-9]{64}$/.test(expectedDigest ?? "") || !expectedResults.has(expectedColumn) ||
-    !["count-by-column", "distinct-by-column"].includes(expectedOperation) || extra.length) {
-  throw new Error("Provide the proposal file, its digest, and optionally the expected column and operation.");
-}
-const draft = readTableDraft(JSON.parse(await readFile(path, "utf8")));
-assert.equal(draft.digest, expectedDigest, "Proposal does not match the recorded digest");
+if (extra.length) throw new Error("Unexpected review arguments");
+const { draft, expected } = await loadDraftForReview(path, expectedDigest, expectedColumn, expectedOperation);
 
 const [reference] = tableReviewFixture;
 const recipe = draft.manifest.recipe;
-assert.equal(recipe.column, expectedColumn, "The proposal did not match the independently selected column");
-assert.equal(recipe.operation, expectedOperation, "The proposal did not match the independently selected operation");
-const expectedCounts = expectedResults.get(expectedColumn);
-const expected = expectedOperation === "count-by-column" ? expectedCounts : expectedCounts.map(({ value }) => value);
 assert.deepEqual(runTableRecipe(recipe, [reference]), expected);
 assert.throws(() => runTableRecipe(recipe, [{ ...reference, records: reference.records.slice(0, 2) }]),
   /Incomplete table input/);

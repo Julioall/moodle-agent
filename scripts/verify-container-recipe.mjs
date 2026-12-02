@@ -3,6 +3,11 @@ import { spawnSync } from "node:child_process";
 import { copyFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { loadDraftForReview } from "./table-draft-reference.mjs";
+
+const args = process.argv.slice(2);
+if (args.length > 4) throw new Error("Unexpected verification arguments");
+const review = args.length ? await loadDraftForReview(...args) : null;
 
 const prefix = join(tmpdir(), "moodle-agent-container-");
 const directory = await mkdtemp(prefix);
@@ -55,9 +60,11 @@ try {
 
   const image = checked(["build", "--network", "none", "--quiet", directory], { timeout: 120000 });
   assert.match(image, /^sha256:[a-f0-9]{64}$/);
-  const valid = runRecipe(image, JSON.stringify({ version: 1, operation: "count-by-column", column: "Estado" }));
+  const recipe = review?.draft.manifest.recipe ?? { version: 1, operation: "count-by-column", column: "Estado" };
+  const expected = review?.expected ?? [{ value: "Encerrada", count: 2 }, { value: "Aberta", count: 1 }];
+  const valid = runRecipe(image, JSON.stringify(recipe));
   assert.equal(valid.status, 0, valid.stderr);
-  assert.deepEqual(JSON.parse(valid.stdout), [{ value: "Encerrada", count: 2 }, { value: "Aberta", count: 1 }]);
+  assert.deepEqual(JSON.parse(valid.stdout), expected);
   for (const invalid of [
     JSON.stringify({ version: 1, operation: "write", column: "Estado" }),
     " ".repeat(4097),
@@ -69,6 +76,7 @@ try {
   }
   console.log("PASS: isolated declarative recipe, unknown operation and oversized input");
   console.log(image);
+  if (review) console.log(JSON.stringify({ state: review.draft.state, draftDigest: review.draft.digest, image }));
 } finally {
   assert.ok(directory.startsWith(prefix) && directory.length > prefix.length);
   await rm(directory, { recursive: true, force: true });

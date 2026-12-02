@@ -5,3 +5,11 @@ Execute `npm run build` e `node scripts/verify-container-recipe.mjs` em uma esta
 O cenário cruza a contagem com a referência independente e confirma rejeição de operação desconhecida e mensagem acima de 4 KiB. Antes de iniciar o worker, inspeciona usuário, rede, sistema de arquivos, privilégios, limites de processos, CPU, memória e swap. O verificador impõe prazo de dez segundos por execução. A imagem base Node está fixada por digest.
 
 Esta prova fornece evidência para P01 no caminho declarativo. Ela não mede resistência a escape, não executa código gerado arbitrário e não substitui a revisão do supervisor protegido. A execução institucional continua sujeita aos gates da matriz do MVP.
+
+Para verificar um artefato gerado pelo modelo, forneça o arquivo, o digest registrado separadamente e a operação e coluna esperadas:
+
+```powershell
+node scripts/verify-container-recipe.mjs proposta-nova.json DIGEST Estado distinct-by-column
+```
+
+O verificador reconstrói o manifesto e valida o digest, a operação e a coluna antes de criar o contexto de build. Envia ao worker somente a receita declarativa. Compara a saída com a referência do laboratório e registra o digest da proposta e o identificador da imagem usados. O manifesto permanece em `proposed`.
