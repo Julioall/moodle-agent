@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { copyFile, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const prefix = join(tmpdir(), "moodle-agent-container-");
+const directory = await mkdtemp(prefix);
+
+function docker(args, options = {}) {
+  const result = spawnSync("docker", args, { encoding: "utf8", timeout: 15000, ...options });
+  assert.ifError(result.error);
+  return result;
+}
+
+function checked(args, options) {
+  const result = docker(args, options);
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim();
+}
+
+function runRecipe(image, input) {
+  const id = checked([
+    "create", "-i", "--network", "none", "--read-only", "--cap-drop", "ALL",
+    "--security-opt", "no-new-privileges", "--pids-limit", "32", "--memory", "128m",
+    "--memory-swap", "128m", "--cpus", "0.5", image,
+  ]);
+  assert.match(id, /^[a-f0-9]{64}$/);
+  try {
+    const [container] = JSON.parse(checked(["inspect", id]));
+    assert.equal(container.Config.User, "node");
+    assert.equal(container.HostConfig.NetworkMode, "none");
+    assert.equal(container.HostConfig.ReadonlyRootfs, true);
+    assert.equal(container.HostConfig.Privileged, false);
+    assert.deepEqual(container.HostConfig.CapDrop, ["ALL"]);
+    assert.ok(container.HostConfig.SecurityOpt.includes("no-new-privileges"));
+    assert.equal(container.HostConfig.PidsLimit, 32);
+    assert.equal(container.HostConfig.Memory, 128 * 1024 * 1024);
+    assert.equal(container.HostConfig.MemorySwap, container.HostConfig.Memory);
+    assert.equal(container.HostConfig.NanoCpus, 500_000_000);
+    assert.deepEqual(container.Mounts, []);
+    return docker(["start", "-ai", id], { input, timeout: 10000, maxBuffer: 32768 });
+  } finally {
+    checked(["rm", "-f", id]);
+  }
+}
+
+try {
+  for (const [source, name] of [
+    ["laboratory/container-runtime/Dockerfile", "Dockerfile"],
+    ["laboratory/container-runtime/worker.mjs", "worker.mjs"],
+    ["dist/tool-runtime/table-recipe.js", "table-recipe.mjs"],
+    ["dist/tool-runtime/table-review-fixture.js", "table-review-fixture.mjs"],
+  ]) await copyFile(new URL("../" + source, import.meta.url), join(directory, name));
+
+  const image = checked(["build", "--network", "none", "--quiet", directory], { timeout: 120000 });
+  assert.match(image, /^sha256:[a-f0-9]{64}$/);
+  const valid = runRecipe(image, JSON.stringify({ version: 1, operation: "count-by-column", column: "Estado" }));
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.deepEqual(JSON.parse(valid.stdout), [{ value: "Encerrada", count: 2 }, { value: "Aberta", count: 1 }]);
+  for (const invalid of [
+    JSON.stringify({ version: 1, operation: "write", column: "Estado" }),
+    " ".repeat(4097),
+  ]) {
+    const result = runRecipe(image, invalid);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr.trim(), "Laboratory recipe rejected.");
+  }
+  console.log("PASS: isolated declarative recipe, unknown operation and oversized input");
+  console.log(image);
+} finally {
+  assert.ok(directory.startsWith(prefix) && directory.length > prefix.length);
+  await rm(directory, { recursive: true, force: true });
+}
