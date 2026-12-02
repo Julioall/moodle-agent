@@ -18,6 +18,7 @@ Baseline inicial de 2026-12-01. **Decisão** = preferência confirmada pelo resp
 | [Ameaças](threat-model.md) | Fronteiras de confiança e testes |
 | [Testes](testing-strategy.md) | Evidências de qualidade e gates |
 | [Aceitação](acceptance-criteria.md) | 15 critérios obrigatórios do MVP |
+| [Matriz de evidências do MVP](mvp-evidence.md) | Cobertura demonstrada e verificações restantes |
 | [Roadmap](roadmap.md) | Sequência, dependências e pendências |
 | [Estado do desenvolvimento](development-status.md) | Incrementos, evidências e próxima ação |
 | [ADRs](adr/README.md) | Decisões e propostas arquiteturais |
