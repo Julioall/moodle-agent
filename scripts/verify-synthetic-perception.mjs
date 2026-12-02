@@ -91,6 +91,12 @@ try {
   assert.equal(traversed.coverage.status, "complete");
   assert.deepEqual(requestedPages, [firstUrl, secondUrl]);
   requestedPages.length = 0;
+  const partial = await collectSyntheticPages(visit, scope, 1);
+  const resumed = await collectSyntheticPages(visit, scope, 2, undefined, partial.checkpoint);
+  assert.equal(resumed.coverage.status, "complete");
+  assert.equal(resumed.coverage.duplicates, 0);
+  assert.deepEqual(requestedPages, [firstUrl, firstUrl, secondUrl]);
+  requestedPages.length = 0;
   paginatedFixtures.set(firstUrl, fixture.replace('href="/table?page=2"', 'href="/table?page=2&mode=edit"'));
   const rejected = await collectSyntheticPages(visit, scope, 2);
   assert.equal(rejected.reason, "failed");

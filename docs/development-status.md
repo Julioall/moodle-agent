@@ -46,3 +46,7 @@ O observador de página de curso agora integra o cenário autenticado. Foi deriv
 O comando `scripts/verify-moodle-lab.ps1` aguarda os instaladores Docker, valida a prontidão, prepara a fixture e inicia o Chromium. Com prazo reduzido de um segundo e os dois instaladores ativos, interrompeu a execução antes da preparação. A execução com prazo normal segue o cenário completo.
 
 A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12.
+
+## Retomada no laboratório
+
+O coletor sintético agora devolve um checkpoint serializável. Ao retomar, relê o prefixo e confere o escopo e os hashes de página antes de avançar. Divergência encerra a tentativa e mantém o checkpoint anterior. A evidência é parcial para RF-14 e AC-13. A persistência em disco e a revalidação de sessão Moodle seguem pendentes.

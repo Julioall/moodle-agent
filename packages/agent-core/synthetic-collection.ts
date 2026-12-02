@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Observation, TablePage } from "../perception/synthetic-table.js";
 import { assessCoverage, type Scope } from "../validation/coverage.js";
 
@@ -9,16 +10,40 @@ type Visit = (url: string, signal?: AbortSignal) => Promise<{
 
 const origin = "https://fixture.invalid";
 
+export type SyntheticCheckpoint = Readonly<{
+  version: 1;
+  scope: Scope;
+  pageDigests: readonly string[];
+}>;
+
+function pageDigest(table: TablePage): string {
+  return createHash("sha256").update(JSON.stringify([
+    table.page, table.nextPage, table.expectedRecords, table.filters, table.columns,
+    table.records.map(({ id, cells }) => [id, cells]),
+  ])).digest("hex");
+}
+
 export async function collectSyntheticPages(
   visit: Visit,
   scope: Scope,
   maxPages: number,
   signal?: AbortSignal,
+  resume?: SyntheticCheckpoint,
 ) {
   if (!Number.isSafeInteger(maxPages) || maxPages < 1 || maxPages > 20) {
     throw new RangeError("Invalid laboratory page budget");
   }
+  scope = { ...scope };
+  if (resume && (resume.version !== 1 ||
+      resume.scope.installationId !== scope.installationId || resume.scope.accountScope !== scope.accountScope ||
+      resume.scope.taskId !== scope.taskId || resume.scope.filterKey !== scope.filterKey ||
+      !Array.isArray(resume.pageDigests) || resume.pageDigests.length > maxPages ||
+      !Array.from(resume.pageDigests).every(digest => typeof digest === "string" && /^[a-f0-9]{64}$/.test(digest)))) {
+    throw new Error("Invalid laboratory checkpoint");
+  }
+  const priorDigests = resume ? [...resume.pageDigests] : [];
   const pages: { url: string; table: TablePage }[] = [];
+  const pageDigests: string[] = [];
   function finish(reason: "end" | "budget" | "cancelled" | "failed" |
     "forbidden" | "unavailable" | "unknown" | "inconsistent") {
     const coverage = assessCoverage(scope, pages.map(({ table }) => ({
@@ -28,7 +53,10 @@ export async function collectSyntheticPages(
       expectedRecords: table.expectedRecords,
       recordIds: table.records.map(record => record.id),
     })));
-    return { reason, coverage, pages };
+    const checkpoint: SyntheticCheckpoint = {
+      version: 1, scope, pageDigests: pageDigests.length < priorDigests.length ? priorDigests : pageDigests,
+    };
+    return { reason, coverage, pages, checkpoint };
   }
 
   for (let number = 1; number <= maxPages; number += 1) {
@@ -53,7 +81,11 @@ export async function collectSyntheticPages(
     }
     const nextPath = table.nextPage === null ? null : `/table?page=${number + 1}`;
     if (result.nextHref !== nextPath) return finish("failed");
+    const digest = pageDigest(table);
+    if (number <= priorDigests.length && priorDigests[number - 1] !== digest) return finish("inconsistent");
+    if (nextPath === null && number < priorDigests.length) return finish("inconsistent");
     pages.push({ url, table });
+    pageDigests.push(digest);
     if (nextPath === null) return finish("end");
   }
   return finish("budget");

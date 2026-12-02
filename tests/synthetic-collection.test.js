@@ -59,3 +59,34 @@ test("discards an in-flight observation after cancellation", async () => {
   assert.equal(result.reason, "cancelled");
   assert.equal(result.pages.length, 0);
 });
+
+test("revalidates the checkpoint prefix and resumes without duplicate records", async () => {
+  const first = await collectSyntheticPages(async url => response(url), scope, 1);
+  const checkpoint = JSON.parse(JSON.stringify(first.checkpoint));
+  const visited = [];
+  const resumed = await collectSyntheticPages(async url => {
+    visited.push(url);
+    return response(url);
+  }, scope, 2, undefined, checkpoint);
+  assert.deepEqual(visited, [firstUrl, secondUrl]);
+  assert.equal(resumed.coverage.status, "complete");
+  assert.equal(resumed.coverage.duplicates, 0);
+});
+
+test("rejects a different scope and stops on changed content in the checkpoint prefix", async () => {
+  const { checkpoint } = await collectSyntheticPages(async url => response(url), scope, 1);
+  await assert.rejects(
+    collectSyntheticPages(async () => assert.fail("unexpected visit"),
+      { ...scope, accountScope: "different" }, 2, undefined, checkpoint),
+    /Invalid laboratory checkpoint/,
+  );
+  const changed = await collectSyntheticPages(async url => {
+    assert.equal(url, firstUrl);
+    const page = response(url);
+    page.observation.records[0].cells[0] = "Changed";
+    return page;
+  }, scope, 2, undefined, checkpoint);
+  assert.equal(changed.reason, "inconsistent");
+  assert.equal(changed.pages.length, 0);
+  assert.deepEqual(changed.checkpoint, checkpoint);
+});
