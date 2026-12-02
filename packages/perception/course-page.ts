@@ -2,6 +2,29 @@ export type CoursePageObservation =
   | Readonly<{ status: "observed"; courseId: string; heading: string; language: string }>
   | Readonly<{ status: "unknown" | "unavailable" | "degraded" }>;
 
+export function observeLabAccount(document: Document, expectedOrigin: string) {
+  const actual = new URL(document.URL);
+  if (!["http://127.0.0.1:18045", "http://127.0.0.1:18051"].includes(expectedOrigin) ||
+      actual.origin !== expectedOrigin) return { status: "unknown" } as const;
+  if (actual.pathname === "/login/index.php" && document.body?.id === "page-login-index") {
+    return { status: "unavailable" } as const;
+  }
+  const profiles = document.querySelectorAll<HTMLAnchorElement>(
+    '#user-action-menu #carousel-item-main a[href*="/user/profile.php?id="]',
+  );
+  const href = profiles[0]?.getAttribute("href");
+  if (profiles.length !== 1 || !href) return { status: "unknown" } as const;
+  let profile: URL;
+  try {
+    profile = new URL(href, actual.href);
+  } catch {
+    return { status: "unknown" } as const;
+  }
+  const id = /^\/user\/profile\.php\?id=([1-9][0-9]{0,15})$/.exec(profile.pathname + profile.search)?.[1];
+  if (!id || profile.href !== expectedOrigin + "/user/profile.php?id=" + id) return { status: "unknown" } as const;
+  return { status: "observed", accountId: id } as const;
+}
+
 export function observeCoursePage(document: Document, expectedUrl: string): CoursePageObservation {
   const actual = new URL(document.URL);
   const expected = new URL(expectedUrl);

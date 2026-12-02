@@ -34,6 +34,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
     let courseHeading = null;
     let changedInterface = null;
     let missingSession = null;
+    let accountObservationStatus = null;
     if (authenticated) {
       await page.goto(`${origin}/my/courses.php`, { waitUntil: "domcontentloaded" });
       await page.waitForURL(`${origin}/login/index.php`);
@@ -53,6 +54,18 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
       await heading.waitFor();
       courseHeading = await heading.textContent();
       assert.equal(courseHeading?.trim(), courseTitle);
+      const expectedAccount = process.env["MOODLE_LAB_ACCOUNT_" + port];
+      if (expectedAccount !== undefined) {
+        assert.match(expectedAccount, /^(unknown|[1-9][0-9]{0,15})$/);
+        const account = await page.evaluate(async expectedOrigin => {
+          const { observeLabAccount } = await import("/__moodle-agent-lab-observer.js");
+          return observeLabAccount(document, expectedOrigin);
+        }, origin);
+        assert.deepEqual(account, expectedAccount === "unknown"
+          ? { status: "unknown" }
+          : { status: "observed", accountId: expectedAccount });
+        accountObservationStatus = account.status;
+      }
       const observation = await page.evaluate(async expectedUrl => {
         const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
         return observeCoursePage(document, expectedUrl);
@@ -79,9 +92,16 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
       }, destination.href);
       assert.deepEqual(missingSession, { status: "unavailable" });
       await verifyEvidenceTransport(destination.href, missingSession);
+      if (accountObservationStatus !== null) {
+        const account = await page.evaluate(async expectedOrigin => {
+          const { observeLabAccount } = await import("/__moodle-agent-lab-observer.js");
+          return observeLabAccount(document, expectedOrigin);
+        }, origin);
+        assert.deepEqual(account, { status: "unavailable" });
+      }
     }
     return {
-      port, browser: browserVersion, ...landmarks, courseHeading, changedInterface, missingSession,
+      port, browser: browserVersion, ...landmarks, courseHeading, changedInterface, missingSession, accountObservationStatus,
     };
   } finally {
     await page.close();

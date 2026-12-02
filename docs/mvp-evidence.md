@@ -4,7 +4,7 @@ Esta matriz acompanha os [critérios normativos](acceptance-criteria.md). **Parc
 
 | Critério | Estado | Evidência verificada | Próxima verificação |
 |---|---|---|---|
-| AC-01 | Parcial | O observador de curso distingue a página de login, outra origem e uma rota inesperada em teste unitário (`97ee942`). | Demonstrar a vinculação de instalação e conta e a rejeição de sessão expirada pela ponte. |
+| AC-01 | Parcial | O observador distinguiu login, outra origem e rota inesperada em teste unitário (`97ee942`). No Boost das duas versões, o menu de conta produziu `unknown` por falta de ID explícito; após remoção da sessão retornou `unavailable`. | Observar um identificador estável da conta e demonstrar o vínculo de instalação, conta e sessão pela ponte. |
 | AC-02 | Parcial | O coletor percorreu dois links sintéticos no Chromium, preservando a rota e o orçamento (`6cbdefa`). | Exercitar a navegação autorizada com contexto de conta e estratégia adaptativa em Moodle real. |
 | AC-03 | Parcial | A extração Chromium coincidiu com os registros esperados e reteve as URLs sintéticas (`1aae1a4`, `6cbdefa`). | Executar a extração pela ponte, com origem, horário e estratégia, e comparar com referência independente. |
 | AC-04 | Parcial | Testes detectaram lacunas, duplicatas, totais conflitantes, filtros divergentes e cobertura desconhecida em tabelas sintéticas (`60b65ea`, `1aae1a4`, `6cbdefa`). | Reproduzir as condições em DOM Moodle e verificar o efeito sobre a completude na saída do produto. |
@@ -22,7 +22,7 @@ Esta matriz acompanha os [critérios normativos](acceptance-criteria.md). **Parc
 
 ## Ambiente e reprodução
 
-- **Testes locais** — Windows, Node.js 24.22.1. `npm ci --ignore-scripts` e `npm test`. A suíte mais recente nesse registro passou os 34 testes.
+- **Testes locais** — Windows, Node.js 24.22.1. `npm ci --ignore-scripts` e `npm test`. A suíte mais recente nesse registro passou os 39 testes.
 - **Navegador** — Chrome for Testing 159.0.8154.6 em Windows, com perfil descartável e dados sintéticos. Os comandos estão no [estado do desenvolvimento](development-status.md) e na [prova de transporte](transport-probe.md).
 - **Modelo** — Ollama 0.40.19 e `gemma3:1b` no loopback, com prompt sintético fixo e resposta estruturada.
 - **Moodle** — [Laboratório](../laboratory/moodle/README.md) com 4.5.16 e 5.1.9. O [perfil de compatibilidade](compatibility.md) registra os resultados autenticados em cada ambiente.

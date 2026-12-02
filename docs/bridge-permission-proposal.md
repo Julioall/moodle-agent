@@ -39,3 +39,7 @@ O risco principal é que `activeTab` concede acesso temporário à origem seleci
 | Teste de reversão | Reinstalação do pacote de diagnóstico, remoção da concessão temporária ao encerrar a aba, conexão de diagnóstico preservada. |
 
 O candidato deve ser distribuído como pacote experimental, com o diff completo, hash do pacote e do manifesto, resultados e instruções de reversão. A proposta acima descreve a alteração de política e o diff previsto do manifesto. A decisão humana de habilitação deve referenciar o candidato exato conforme C06. O checkout atual mantém o pacote de diagnóstico validado. O experimento não autoriza origens institucionais nem altera os critérios de certificação.
+
+## Validação do sinal de conta
+
+A hipótese inicial era obter o ID do link oficial de perfil no menu da conta. O teste no Boost mostrou que o menu padrão oferece um link para o próprio perfil sem parâmetro de ID. O adaptador registra `unknown` quando o DOM não permite observar uma identidade estável. A descoberta desse limite impede que a mera presença do link seja usada como autorização. Um vínculo de conta para o candidato ainda precisa de uma estratégia com evidência própria e custo de navegação explícito, dentro do escopo aprovado.

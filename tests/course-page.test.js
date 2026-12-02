@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { observeCoursePage } from "../dist/perception/course-page.js";
+import { observeCoursePage, observeLabAccount } from "../dist/perception/course-page.js";
 
 const expected = "http://127.0.0.1:18045/course/view.php?id=12";
 
@@ -44,4 +44,22 @@ test("reports degradation for ambiguous, hidden or missing structure", () => {
   ]) {
     assert.equal(observeCoursePage(pageFixture(variant), expected).status, "degraded");
   }
+});
+
+test("observes only an unambiguous same-origin laboratory account link", () => {
+  const origin = "http://127.0.0.1:18045";
+  const document = links => ({
+    URL: expected,
+    body: { id: "page-course-view-topics" },
+    querySelectorAll: () => links.map(href => ({ getAttribute: () => href })),
+  });
+  assert.deepEqual(observeLabAccount(document(["/user/profile.php?id=12"]), origin),
+    { status: "observed", accountId: "12" });
+  for (const links of [[], ["/user/profile.php?id=12", "/user/profile.php?id=14"],
+    ["http://127.0.0.1:18051/user/profile.php?id=12"], ["/user/profile.php?id=12&other=1"]]) {
+    assert.deepEqual(observeLabAccount(document(links), origin), { status: "unknown" });
+  }
+  assert.deepEqual(observeLabAccount({
+    URL: origin + "/login/index.php", body: { id: "page-login-index" },
+  }, origin), { status: "unavailable" });
 });
