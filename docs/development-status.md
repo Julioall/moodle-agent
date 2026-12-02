@@ -79,4 +79,6 @@ O construtor de laboratório vincula a proposta ao escopo sintético e à versã
 
 O modelo local passou a receber uma solicitação sintética de até 512 bytes para escolher entre as colunas conhecidas. Em Ollama, duas solicitações distintas produziram as colunas esperadas, `Estado` e `Atividade`. A seleção permanece restrita à operação declarativa já validada.
 
+O contrato local também admite o estado `unsupported`, sem receita. O Ollama respondeu com agrupamento para o pedido de contagem e recusou o pedido sintético de exclusão. Na suíte de 44 testes, respostas de recusa com coluna ou campos inesperados falharam na validação. A classificação do modelo ajuda a explicar o resultado ao usuário. O executor continua limitado às operações declarativas empacotadas.
+
 A prova OpenAI de laboratório envia somente uma frase sintética fixa pela Responses API, com `store: false`, prazo e limites de saída. A chave entra no cabeçalho de autenticação. Os testes de contrato passaram com transporte controlado e a execução real ainda exige uma chave disponibilizada ao processo e um modelo habilitado. O total da suíte passou a 43 testes. A prova é independente do produto e não recebe dados Moodle. [Referência da Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create).

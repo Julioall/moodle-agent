@@ -51,9 +51,19 @@ test("passes a bounded synthetic goal and validates the model-selected grouping"
   assert.deepEqual(await proposeSyntheticRecipe(async (_url, options) => {
     const { prompt, format } = JSON.parse(options.body);
     assert.ok(prompt.endsWith(JSON.stringify({ goal })));
-    assert.deepEqual(format.properties.column.enum, ["Atividade", "Estado"]);
+    assert.deepEqual(format.properties.column.enum, ["Atividade", "Estado", ""]);
     return localResponse(JSON.stringify(recipe));
   }, goal), { status: "proposed", recipe });
   await assert.rejects(proposeSyntheticRecipe(async () => assert.fail("request sent"), "á".repeat(257)),
     /Invalid synthetic goal/);
+});
+
+test("accepts an explicit refusal without returning an executable recipe", async () => {
+  const refusal = { version: 1, operation: "unsupported", column: "" };
+  assert.deepEqual(await proposeSyntheticRecipe(async () => localResponse(JSON.stringify(refusal)),
+    "Delete an activity."), { status: "unsupported" });
+  for (const output of [{ ...refusal, column: "Estado" }, { ...refusal, recipe: {} }]) {
+    await assert.rejects(proposeSyntheticRecipe(async () => localResponse(JSON.stringify(output))),
+      /Invalid table recipe/);
+  }
 });
