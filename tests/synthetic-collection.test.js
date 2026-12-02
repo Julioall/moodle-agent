@@ -62,6 +62,25 @@ test("reports conflicting evidence even after reaching the final page", async ()
   assert.deepEqual(result.checkpoint, checkpoint);
 });
 
+test("stops before following another page after seeing duplicate records", async () => {
+  const visits = [];
+  const result = await collectSyntheticPages(async url => {
+    visits.push(url);
+    assert.ok(url === firstUrl || url === secondUrl);
+    const page = response(url);
+    if (url === secondUrl) {
+      page.observation.records[0].id = "a";
+      page.observation.nextPage = 3;
+      page.nextHref = "/table?page=3";
+    }
+    return page;
+  }, scope, 3);
+  assert.deepEqual(visits, [firstUrl, secondUrl]);
+  assert.equal(result.reason, "inconsistent");
+  assert.equal(result.coverage.duplicates, 1);
+  assert.deepEqual(result.checkpoint.pageDigests, []);
+});
+
 test("discards an in-flight observation after cancellation", async () => {
   const controller = new AbortController();
   const result = await collectSyntheticPages(async (url, signal) => {

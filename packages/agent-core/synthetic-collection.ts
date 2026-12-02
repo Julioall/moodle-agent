@@ -44,16 +44,17 @@ export async function collectSyntheticPages(
   const priorDigests = resume ? [...resume.pageDigests] : [];
   const pages: { url: string; table: TablePage }[] = [];
   const pageDigests: string[] = [];
-  function finish(reason: "end" | "budget" | "cancelled" | "failed" |
-    "forbidden" | "unavailable" | "unknown" | "inconsistent") {
-    const coverage = assessCoverage(scope, pages.map(({ table }) => ({
+  function currentCoverage() {
+    return assessCoverage(scope, pages.map(({ table }) => ({
       scope,
       page: table.page,
       nextPage: table.nextPage,
       expectedRecords: table.expectedRecords,
       recordIds: table.records.map(record => record.id),
     })));
-    if (coverage.status === "inconsistent") reason = "inconsistent";
+  }
+  function finish(reason: "end" | "budget" | "cancelled" | "failed" |
+    "forbidden" | "unavailable" | "unknown" | "inconsistent", coverage = currentCoverage()) {
     const keepPrior = reason === "inconsistent" || pageDigests.length < priorDigests.length;
     const checkpoint: SyntheticCheckpoint = { version: 1, scope, pageDigests: keepPrior ? priorDigests : pageDigests };
     return { reason, coverage, pages, checkpoint };
@@ -85,8 +86,10 @@ export async function collectSyntheticPages(
     if (number <= priorDigests.length && priorDigests[number - 1] !== digest) return finish("inconsistent");
     if (nextPath === null && number < priorDigests.length) return finish("inconsistent");
     pages.push({ url, table });
+    const coverage = currentCoverage();
+    if (coverage.status === "inconsistent") return finish("inconsistent", coverage);
     pageDigests.push(digest);
-    if (nextPath === null) return finish("end");
+    if (nextPath === null) return finish("end", coverage);
   }
   return finish("budget");
 }
