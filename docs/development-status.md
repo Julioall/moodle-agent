@@ -45,6 +45,8 @@ O observador de página de curso agora integra o cenário autenticado. Foi deriv
 
 O comando `scripts/verify-moodle-lab.ps1` aguarda os instaladores Docker, valida a prontidão, prepara a fixture e inicia o Chromium. Com prazo reduzido de um segundo e os dois instaladores ativos, interrompeu a execução antes da preparação. A execução com prazo normal segue o cenário completo.
 
+As duas instalações terminaram com código 0. O primeiro acesso ao Moodle 5.1 repetia o redirecionamento para o login por divergência entre a porta interna e a configurada em `wwwroot`. A composição corrigida alinha as portas e reproduziu HTTP 200. O verificador autenticado executou as duas versões com código 0, encontrou o curso sintético e comprovou degradação após alteração de DOM e indisponibilidade após remoção da sessão. AC-05 passa a parcial. O próximo teste precisa exercitar a mesma observação pela ponte autorizada. Veja o [perfil registrado](compatibility.md).
+
 A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12.
 
 ## Retomada no laboratório

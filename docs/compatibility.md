@@ -18,7 +18,7 @@ Falha estrutural permite estratégia alternativa autorizada; acesso negado encer
 
 ## Base de conhecimento
 
-Os checkouts de laboratório 4.5.16 e 5.1.9 definem a página de curso com o prefixo de tipo `course-view-` e usam `header#page-header` no Boost. O observador experimental confirma a rota exata, a unicidade do título visível e a existência de uma única região principal. A inspeção estática dos dois checkouts orientou a estratégia. A confirmação operacional depende do cenário autenticado.
+Os checkouts de laboratório 4.5.16 e 5.1.9 definem a página de curso com o prefixo de tipo `course-view-` e usam `header#page-header` no Boost. O observador experimental confirma a rota exata, a unicidade do título visível e a existência de uma única região principal. O cenário autenticado confirmou essa estrutura nas duas versões sob o perfil abaixo.
 
 Referenciar branches/tags oficiais, templates Mustache, padrões DOM, acessibilidade, seletores e cenários Behat, com versão e contexto. Temas podem sobrescrever templates e seletores; HTML efetivamente observado é autoridade operacional. Monitorar releases oficiais, revalidar e promover novas estratégias somente após gates.
 
@@ -26,9 +26,11 @@ Referenciar branches/tags oficiais, templates Mustache, padrões DOM, acessibili
 
 | Cenário | 4.5 | 5.1 | Outras versões |
 |---|---|---|---|
-| Reconhecimento e navegação | Pendente | Pendente | Não avaliado |
+| Reconhecimento e navegação | Curso sintético observado em 4.5.16 | Curso sintético observado em 5.1.9 | Não avaliado |
 | Tabelas, paginação, filtros e conteúdo dinâmico | Pendente | Pendente | Não avaliado |
 | Evidência, completude e negação de acesso | Pendente | Pendente | Não avaliado |
-| Falha e recuperação de estratégia | Pendente | Pendente | Não avaliado |
+| Falha e recuperação de estratégia | Título oculto sinalizou degradação | Título oculto sinalizou degradação | Não avaliado |
+
+Ambiente verificado no Windows com Docker e Chrome for Testing 159.0.8154.6. Moodle 4.5.16 e 5.1.9, build 20261112, tema Boost, idioma `en` e papel `editingteacher` no curso sintético. O teste navegou pela interface e observou ID, título e idioma nas duas versões. O título oculto produziu `degraded` e a retirada de cookies no contexto descartável produziu `unavailable`. Evidência do cenário em `91f35cc` com ambiente corrigido em `467bda8`, reproduzível pelo [verificador do laboratório](../laboratory/moodle/README.md). A execução usa Playwright e o módulo compilado, com a integração pela ponte do produto ainda pendente.
 
 Registrar versão exata, navegador/SO, tema, idioma, papel, plugins relevantes, fixtures, commit e resultado. Proposta inicial: Boost e Classic, pt-BR e en, professor e coordenador conforme permissões reais. Customizações são avaliadas sob demanda; compatibilidade potencial não é certificação. Suporte a versão legada não significa recomendação de uso inseguro.
