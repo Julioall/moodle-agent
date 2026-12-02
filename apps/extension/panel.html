@@ -6,6 +6,7 @@
     <title>Moodle Agent</title>
     <link rel="stylesheet" href="panel.css">
     <script type="module" src="panel.js"></script>
+    <script type="module" src="proposal.js"></script>
   </head>
   <body>
     <main>
@@ -13,6 +14,18 @@
       <p>Verifique se a extensão consegue se comunicar com o motor local.</p>
       <button type="button" id="probe">Testar conexão</button>
       <p role="status" id="status"></p>
+      <section aria-labelledby="proposal-heading">
+        <h2 id="proposal-heading">Revisar proposta de laboratório</h2>
+        <label for="proposal-file">Arquivo da proposta</label>
+        <input id="proposal-file" type="file" accept=".json,application/json">
+        <p role="status" id="proposal-status"></p>
+        <dl id="proposal-details" hidden>
+          <dt>Ferramenta</dt><dd id="proposal-tool"></dd>
+          <dt>Escopo</dt><dd>Tabela sintética</dd>
+          <dt>Coluna de agrupamento</dt><dd id="proposal-column"></dd>
+          <dt>SHA-256</dt><dd id="proposal-digest"></dd>
+        </dl>
+      </section>
     </main>
   </body>
 </html>

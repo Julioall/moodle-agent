@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { prepareTableDraft } from "../dist/tool-builder/table-draft.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const extension = join(root, "dist", "extension");
@@ -51,6 +52,22 @@ async function checkStatus(page, expected) {
   await page.getByText(expected, { exact: true }).waitFor({ timeout: 8000 });
 }
 
+async function checkProposal(page) {
+  const input = page.getByLabel("Arquivo da proposta");
+  const draft = prepareTableDraft(
+    { version: 1, operation: "count-by-column", column: "Estado" }, "synthetic-counts", "0.1.0",
+  );
+  const upload = value => input.setInputFiles({
+    name: "proposal.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(value)),
+  });
+  await upload(draft);
+  await page.getByText("Proposta disponível para revisão.", { exact: true }).waitFor();
+  await page.getByText(draft.digest, { exact: true }).waitFor();
+  await upload({ ...draft, digest: "0".repeat(64) });
+  await page.getByText("Arquivo inválido ou conteúdo alterado.", { exact: true }).waitFor();
+  assert.equal(await page.locator("#proposal-details").isVisible(), false);
+}
+
 try {
   const { id } = await openPanel();
   register("Install", id);
@@ -68,6 +85,8 @@ try {
   const missing = await openPanel();
   await checkStatus(missing.page, "O teste falhou. Verifique a instalação do motor local.");
   console.log("The panel reported the missing host after removal.");
+  await checkProposal(missing.page);
+  console.log("The panel displayed a valid proposal and rejected an altered digest without the native host.");
 } finally {
   try {
     if (registered) register("Remove");
