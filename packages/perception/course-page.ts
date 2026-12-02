@@ -88,6 +88,7 @@ export function observeCoursePage(document: Document, expectedUrl: string): Cour
 export function observeCourseSections(document: Document, expectedUrl: string) {
   const course = observeCoursePage(document, expectedUrl);
   if (course.status !== "observed") return { status: course.status } as const;
+  if (document.querySelector('#region-main[aria-busy="true"]')) return { status: "degraded" } as const;
   const elements = document.querySelectorAll<HTMLElement>('#region-main li[data-for="section"]');
   if (!elements.length || elements.length > 100) return { status: "degraded" } as const;
   const sections: { id: string; number: number; title: string }[] = [];

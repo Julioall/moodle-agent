@@ -65,6 +65,8 @@ O cenário confirma que a segunda conta acessa o mesmo curso, mas seu ID diverge
 
 O cenário completo passou em Moodle 4.5.16 e 5.1.9 com Chromium 159.0.8154.6. Em ambas as versões, o verificador confirmou a troca de conta, a substituição do documento, a origem e o destino da navegação de seção, a negativa de acesso e a detecção de sessão ausente. O Playwright mediou o acesso ao DOM e o host recebeu os envelopes pela extensão via Native Messaging.
 
+Com `MOODLE_LAB_SECTIONS=1`, o verificador também marca temporariamente a região principal da página autenticada com `aria-busy="true"`. Nas duas versões, o observador devolveu somente `degraded` durante essa alteração local. O cenário confirma a reação ao marcador em um DOM Moodle real. A presença desse marcador em fluxos assíncronos nativos depende de verificação própria.
+
 O cenário também recarrega a página do curso na mesma URL e confirma que a identidade do documento mudou. A checagem de perfil, quando habilitada, abre uma aba temporária no mesmo contexto autenticado e fecha essa aba após a observação. O teste usa CDP somente no verificador Chromium.
 
 Para incluir a negativa de acesso, obtenha no banco sintético o ID do curso oculto `MA-LAB-DENIED` criado pela fixture. Defina `MOODLE_LAB_DENIED_18045` e `MOODLE_LAB_DENIED_18051` com os IDs dos respectivos bancos e execute o verificador com `--teacher` ou o verificador Windows com `--moodle`. O teste espera o aviso de indisponibilidade do Moodle em inglês. A conta sintética carece de matrícula nesse curso. O observador retorna apenas `forbidden` e o host confirma esse estado sem receber título ou seções do curso recusado.

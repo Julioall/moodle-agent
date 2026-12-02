@@ -151,6 +151,19 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
           { number: 1, title: "Synthetic Workshop" },
           { number: 2, title: "Synthetic Practice" },
         ]);
+        const busySections = await page.evaluate(async expectedUrl => {
+          const { observeCourseSections } = await import("/__moodle-agent-lab-observer.js");
+          const main = document.querySelector("#region-main");
+          const previous = main.getAttribute("aria-busy");
+          main.setAttribute("aria-busy", "true");
+          try {
+            return observeCourseSections(document, expectedUrl);
+          } finally {
+            if (previous === null) main.removeAttribute("aria-busy");
+            else main.setAttribute("aria-busy", previous);
+          }
+        }, destination.href);
+        assert.deepEqual(busySections, { status: "degraded" });
       }
       if (accountObservationStatus === "observed") {
         checkAccount(await readSelfProfile(page, origin, destination.href, observer), expectedAccount);
