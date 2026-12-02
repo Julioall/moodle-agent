@@ -2,7 +2,7 @@ import type { TablePage } from "../perception/synthetic-table.js";
 
 export type TableRecipe = Readonly<{
   version: 1;
-  operation: "count-by-column";
+  operation: "count-by-column" | "distinct-by-column";
   column: string;
 }>;
 
@@ -11,12 +11,12 @@ export function parseTableRecipe(value: unknown): TableRecipe {
       Object.keys(value).length !== 3 || !Object.hasOwn(value, "version") ||
       !Object.hasOwn(value, "operation") || !Object.hasOwn(value, "column") ||
       !("version" in value) || value.version !== 1 ||
-      !("operation" in value) || value.operation !== "count-by-column" ||
+      !("operation" in value) || (value.operation !== "count-by-column" && value.operation !== "distinct-by-column") ||
       !("column" in value) || typeof value.column !== "string" ||
       !value.column.trim() || value.column.length > 256) {
     throw new Error("Invalid table recipe");
   }
-  return { version: 1, operation: "count-by-column", column: value.column };
+  return { version: 1, operation: value.operation, column: value.column };
 }
 
 export function runTableRecipe(candidate: unknown, pages: readonly TablePage[]) {
@@ -47,5 +47,6 @@ export function runTableRecipe(candidate: unknown, pages: readonly TablePage[]) 
     }
   }
   if (seen.size !== first.expectedRecords) throw new Error("Incomplete table input");
+  if (recipe.operation === "distinct-by-column") return [...grouped.keys()];
   return Array.from(grouped, ([value, count]) => ({ value, count }));
 }

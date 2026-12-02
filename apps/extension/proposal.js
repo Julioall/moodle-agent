@@ -19,6 +19,9 @@ input.addEventListener("change", async () => {
     if (revision !== selection) return;
     document.querySelector("#proposal-tool").textContent = `${manifest.id} · ${manifest.version}`;
     document.querySelector("#proposal-column").textContent = manifest.recipe.column;
+    document.querySelector("#proposal-operation").textContent = manifest.recipe.operation === "count-by-column"
+      ? "Contar por valor"
+      : "Listar valores distintos";
     document.querySelector("#proposal-digest").textContent = proposal.digest;
     status.textContent = "Proposta disponível para revisão.";
     details.hidden = false;

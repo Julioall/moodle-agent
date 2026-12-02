@@ -64,6 +64,13 @@ async function checkProposal(page) {
   await upload(draft);
   await page.getByText("Proposta disponível para revisão.", { exact: true }).waitFor();
   await page.getByText(draft.digest, { exact: true }).waitFor();
+  await page.getByText("Contar por valor", { exact: true }).waitFor();
+  const distinct = prepareTableDraft(
+    { version: 1, operation: "distinct-by-column", column: "Estado" }, "synthetic-counts", "0.1.0",
+  );
+  await upload(distinct);
+  await page.getByText("Listar valores distintos", { exact: true }).waitFor();
+  await page.getByText(distinct.digest, { exact: true }).waitFor();
   await upload({ ...draft, digest: "0".repeat(64) });
   await page.getByText("Arquivo inválido ou conteúdo alterado.", { exact: true }).waitFor();
   assert.equal(await page.locator("#proposal-details").isVisible(), false);

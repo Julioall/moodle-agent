@@ -20,6 +20,12 @@ test("runs a declarative grouping offline from a complete input", () => {
   assert.deepEqual(empty, []);
 });
 
+test("lists distinct values in observation order and rejects partial input", () => {
+  const distinct = { ...recipe, operation: "distinct-by-column" };
+  assert.deepEqual(runTableRecipe(distinct, [table]), ["Aberto", "Fechado"]);
+  assert.throws(() => runTableRecipe(distinct, [{ ...table, expectedRecords: 4 }]), /Incomplete table input/);
+});
+
 test("rejects extra fields, unknown operations and ambiguous columns", () => {
   assert.throws(() => runTableRecipe({ ...recipe, args: ["unsafe"] }, [table]), /Invalid table recipe/);
   assert.throws(() => runTableRecipe({ ...recipe, operation: "write" }, [table]), /Invalid table recipe/);
