@@ -12,7 +12,10 @@ const bundle = bundleOption < 0 ? null : process.argv[bundleOption + 1];
 if (bundleOption >= 0 && (!bundle || !isAbsolute(bundle))) throw new Error("Use an absolute extracted bundle path");
 const extension = join(bundle ?? root, "dist", "extension");
 const registrationScript = join(bundle ?? root, "scripts", "register-windows-probe.ps1");
-const registryKey = "HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\org.moodle_agent.transport_probe";
+const edge = process.argv.includes("--edge");
+const browser = edge ? "Edge" : "Chrome";
+const registryVendor = edge ? "Microsoft\\Edge" : "Google\\Chrome";
+const registryKey = `HKCU\\Software\\${registryVendor}\\NativeMessagingHosts\\org.moodle_agent.transport_probe`;
 const playwrightPath = process.argv[2];
 if (process.platform !== "win32" || !playwrightPath) {
   throw new Error("Run on Windows with the full path to Playwright's index.mjs.");
@@ -20,7 +23,13 @@ if (process.platform !== "win32" || !playwrightPath) {
 
 const existing = spawnSync("reg.exe", ["query", registryKey], { encoding: "utf8" });
 if (existing.error) throw existing.error;
-assert.equal(existing.status, 1, "The test requires an unused Chrome host registration.");
+assert.equal(existing.status, 1, `The test requires an unused ${browser} host registration.`);
+if (edge) {
+  const chromeKey = registryKey.replace(registryVendor, "Google\\Chrome");
+  const chromeFallback = spawnSync("reg.exe", ["query", chromeKey]);
+  if (chromeFallback.error) throw chromeFallback.error;
+  assert.equal(chromeFallback.status, 1, "The Edge test requires the Chrome fallback registration to be absent.");
+}
 
 const { chromium } = await import(pathToFileURL(playwrightPath).href);
 const profilePrefix = join(root, "build", "probe-profile-");
@@ -29,14 +38,14 @@ let context;
 let registered = false;
 
 function register(action, extensionId) {
-  const args = ["-NoProfile", "-File", registrationScript, "-Action", action, "-Browser", "Chrome"];
+  const args = ["-NoProfile", "-File", registrationScript, "-Action", action, "-Browser", browser];
   if (extensionId) args.push("-ExtensionId", extensionId);
   execFileSync("pwsh.exe", args, { timeout: 15000, stdio: "inherit" });
 }
 
 async function openPanel() {
   context = await chromium.launchPersistentContext(profile, {
-    channel: "chromium",
+    channel: edge ? "msedge" : "chromium",
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
     timeout: 20000,
   });
@@ -207,7 +216,7 @@ try {
     await checkCourseEvidence(success.page);
     await checkTransportSession(success.page);
     console.log(`Browser: ${await success.page.evaluate(() => navigator.userAgent)}`);
-    console.log("Chrome started the registered host and the panel displayed the response.");
+    console.log(`${browser} started the registered host and the panel displayed the response.`);
     console.log("The registered host accepted scoped synthetic course evidence and rejected an altered route.");
     console.log("The registered host accepted a fresh challenge and rejected replay on another connection.");
     if (process.argv.includes("--moodle")) await checkMoodleLab(success.page);
