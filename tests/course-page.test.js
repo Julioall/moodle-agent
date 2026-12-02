@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { observeCoursePage, observeCourseSections, observeLabAccount, observeLabSelfProfile } from "../dist/perception/course-page.js";
+import {
+  observeCoursePage, observeCourseSections, observeLabAccount, observeLabSelfProfile, resolveCourseSectionUrl,
+} from "../dist/perception/course-page.js";
 
 const expected = "http://127.0.0.1:18045/course/view.php?id=12";
 
@@ -113,4 +115,17 @@ test("observes visible sections and refuses contradictory section numbering", ()
   });
   elements.push(section("53", "1", "Contradictory"));
   assert.deepEqual(observeCourseSections(document, expected), { status: "degraded" });
+});
+
+test("permits only the exact visible link for the known laboratory section", () => {
+  const origin = "http://127.0.0.1:18045";
+  const link = "/course/section.php?id=51";
+  assert.equal(resolveCourseSectionUrl(expected, "51", link), origin + link);
+  assert.equal(resolveCourseSectionUrl(expected, "51", origin + link), origin + link);
+  for (const invalid of [
+    link + "&edit=1", link + "#fragment", link.replace("51", "52"),
+    "/course/../course/section.php?id=51", origin.replace("18045", "18051") + link,
+  ]) assert.equal(resolveCourseSectionUrl(expected, "51", invalid), undefined);
+  assert.equal(resolveCourseSectionUrl(expected + "\n", "51", link), undefined);
+  assert.equal(resolveCourseSectionUrl(expected, "51\n", link), undefined);
 });

@@ -111,3 +111,12 @@ export function observeCourseSections(document: Document, expectedUrl: string) {
     ? { status: "observed", courseId: course.courseId, sections } as const
     : { status: "degraded" } as const;
 }
+
+export function resolveCourseSectionUrl(courseUrl: string, sectionId: string, href: string): string | undefined {
+  const allowedCourse = /^http:\/\/127\.0\.0\.1:(18045|18051)\/course\/view\.php\?id=[1-9][0-9]{0,15}$/.exec(courseUrl);
+  const allowedSection = /^[1-9][0-9]{0,15}$/.exec(sectionId);
+  if (allowedCourse?.[0] !== courseUrl || allowedSection?.[0] !== sectionId) return undefined;
+  const path = "/course/section.php?id=" + sectionId;
+  const destination = new URL(courseUrl).origin + path;
+  return href === destination || href === path ? destination : undefined;
+}

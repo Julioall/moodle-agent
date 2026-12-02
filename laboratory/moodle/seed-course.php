@@ -24,6 +24,7 @@ if (!$course) {
     ]);
 }
 
+course_get_format($course)->update_course_format_options(['coursedisplay' => COURSE_DISPLAY_MULTIPAGE]);
 course_create_sections_if_missing($course, [1, 2]);
 foreach ([1 => 'Synthetic Workshop', 2 => 'Synthetic Practice'] as $number => $title) {
     $section = $DB->get_record('course_sections', ['course' => $course->id, 'section' => $number], '*', MUST_EXIST);

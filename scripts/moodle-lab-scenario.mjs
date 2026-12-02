@@ -96,6 +96,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
     let replacedDocumentRejected = false;
     let sectionScenarioVerified = false;
     let hiddenCourseDenied = false;
+    let sectionNavigationVerified = false;
     if (authenticated) {
       await page.goto(`${origin}/my/courses.php`, { waitUntil: "domcontentloaded" });
       await page.waitForURL(`${origin}/login/index.php`);
@@ -168,6 +169,24 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
       assert.throws(() => checkDocument(before, replaced), /Course document changed during capture/);
       replacedDocumentRejected = true;
       await session.detach();
+      if (process.env.MOODLE_LAB_SECTION_NAVIGATION === "1") {
+        const sectionUrl = await page.evaluate(async courseUrl => {
+          const { observeCourseSections, resolveCourseSectionUrl } = await import("/__moodle-agent-lab-observer.js");
+          const result = observeCourseSections(document, courseUrl);
+          const section = result.sections?.find(section => section.number === 1);
+          if (!section || section.title !== "Synthetic Workshop") return null;
+          const links = document.querySelectorAll('#sectionid-' + section.id + '-title a[href]');
+          if (links.length !== 1 || !links[0].checkVisibility()) return null;
+          return resolveCourseSectionUrl(courseUrl, section.id, links[0].getAttribute("href"));
+        }, destination.href);
+        assert.ok(sectionUrl, "The course did not expose a confirmed link to its section");
+        await page.goto(sectionUrl, { waitUntil: "domcontentloaded" });
+        assert.equal(page.url(), sectionUrl);
+        await page.getByRole("heading", { name: "Synthetic Workshop", exact: true, level: 1 }).waitFor();
+        await page.goto(destination.href, { waitUntil: "domcontentloaded" });
+        assert.equal(page.url(), destination.href);
+        sectionNavigationVerified = true;
+      }
       changedInterface = await page.evaluate(async expectedUrl => {
         const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
         document.querySelector("header#page-header h1").hidden = true;
@@ -224,7 +243,8 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
     }
     return {
       port, browser: browserVersion, ...landmarks, courseHeading, changedInterface, missingSession,
-      accountObservationStatus, swappedAccountRejected, replacedDocumentRejected, sectionScenarioVerified, hiddenCourseDenied,
+      accountObservationStatus, swappedAccountRejected, replacedDocumentRejected, sectionScenarioVerified,
+      sectionNavigationVerified, hiddenCourseDenied,
     };
   } finally {
     await page.close();

@@ -60,4 +60,6 @@ O cenário também recarrega a página do curso na mesma URL e confirma que a id
 
 Para incluir a negativa de acesso, obtenha no banco sintético o ID do curso oculto `MA-LAB-DENIED` criado pela fixture. Defina `MOODLE_LAB_DENIED_18045` e `MOODLE_LAB_DENIED_18051` com os IDs dos respectivos bancos e execute o verificador com `--teacher` ou o verificador Windows com `--moodle`. O teste espera o aviso de indisponibilidade do Moodle em inglês. A conta sintética carece de matrícula nesse curso. O observador retorna apenas `forbidden` e o host confirma esse estado sem receber título ou seções do curso recusado.
 
+Para verificar a navegação entre páginas, prepare a fixture atualizada no formato de uma seção por página, defina `MOODLE_LAB_SECTION_NAVIGATION=1` e execute o cenário autenticado. O verificador identifica a seção 1 na página do curso, exige um único link visível para a rota exata dessa seção e confirma o título **Synthetic Workshop** no destino. Em seguida, retorna à URL original e registra `sectionNavigationVerified`. Links para outra origem ou outro ID, com parâmetros adicionais ou sem correspondência com a seção observada são recusados pelo resolvedor.
+
 Configuração inspirada no [ambiente Moodle Docker](https://github.com/moodlehq/moodle-docker). As versões de aplicação seguem o [catálogo de releases do Moodle](https://moodledev.io/general/releases).
