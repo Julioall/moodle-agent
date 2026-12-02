@@ -31,3 +31,17 @@ As fases 1–4 devem ser percorridas como fatias pequenas integradas: testar a h
 - P10: escopo e classificação de risco de escrita futura.
 
 Próximo incremento recomendado: especificar e implementar PoC da ponte e supervisor com leitura de fixture Moodle, bloqueio de ação mutante, checkpoint e teste de isolamento. Não declarar compatibilidade ou segurança até evidência.
+
+## Evidência para encerrar as pendências
+
+| Pendência | Quando resolver | Evidência esperada |
+|---|---|---|
+| P01, P08 | Antes de ativar código gerado | Revisão independente do isolamento, bloqueio de capacidades fora do escopo e restauração da versão anterior após falha simulada. Enquanto o isolamento estiver pendente, usar somente operações declarativas pré-implementadas conforme a [arquitetura](architecture.md). |
+| P02 | Antes do piloto na estação institucional | Instalação, conexão, interrupção e remoção reproduzidas no SO e navegador escolhidos, sob as políticas da estação. |
+| P03, P05 | Antes de processar dados institucionais | Registrar autorização e finalidade com o responsável institucional. Para transmissão externa, registrar provedor, categorias permitidas e retenção. A prova sintética local pode avançar enquanto essa decisão estiver pendente. |
+| P04 | Antes de persistir dados do piloto | Demonstrar segregação por instalação e conta, exclusão conforme retenção e restauração de backup sintético com verificação de integridade. |
+| P06, P07 | Antes da certificação do MVP | Comparar resultados com referência independente em duas versões identificadas e verificar por teclado inspeção, pausa e cancelamento. Registrar combinações testadas e limitações. |
+| P09 | Antes da distribuição correspondente | Registrar decisão do responsável sobre licença e direitos dos componentes distribuídos. |
+| P10 | Na proposta de fase de escrita | Registrar decisão humana específica para a nova fase. O MVP encerra com a verificação dos bloqueios de escrita de AC-14. |
+
+Na revisão de encerramento, cruzar cada requisito P0 e a parcela P0 de requisitos mistos com a evidência do ambiente e do commit. Em particular, RF-12 pede aprovação humana vinculada à versão exata do supervisor e RF-13 pede evidência da persistência e segregação de memória. Uma execução que bloqueia escrita ou retoma um checkpoint, isoladamente, cobre apenas parte dessas obrigações. Registrar as lacunas restantes junto aos [critérios de aceitação](acceptance-criteria.md) e repetir o gate afetado após a correção.
