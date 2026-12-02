@@ -11,7 +11,9 @@ A prova encerra após a primeira resposta. EOF sem quadro encerra normalmente. C
 
 Execute `npm ci --ignore-scripts` e `npm test`. O build disponibiliza a prova em `dist/local-engine/transport-probe.js`. A reversão do commit remove o contrato experimental e seus testes. A prova é efêmera e roda sem instalação, registro de host ou migração.
 
-O round-trip verifica enquadramento e contrato sintético. Identidade do host, autenticação do canal, prevenção de replay, encerramento pelo navegador e registro no Windows exigem a integração real. O protocolo sintético não transporta dados Moodle e não constitui evidência de autorização.
+O round-trip verifica o enquadramento e o contrato sintético. A integração Windows verifica a inicialização e o encerramento do canal registrado em Chromium. A autenticação do processo e a autorização de acesso ao Moodle exigem validação própria.
+
+Uma conexão de laboratório pode enviar `transport.session.open` v1 para receber `transport.session.challenge` com um desafio aleatório de 128 bits. O cliente tem cinco segundos para enviar `transport.session.verify` v1 com o valor recebido na mesma conexão. O host responde com `transport.session.verified` e encerra após o aceite. O teste em Chromium verificou o aceite e a rejeição do desafio anterior em uma segunda conexão. A evidência cobre a continuidade da conexão e a rejeição dessa repetição. A prova usa envelopes sintéticos sem dados Moodle.
 
 ## Painel de diagnóstico
 

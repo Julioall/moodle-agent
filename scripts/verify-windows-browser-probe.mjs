@@ -125,6 +125,45 @@ async function checkCourseEvidence(page) {
   assert.deepEqual(await send({ ...input, sourceUrl: input.sourceUrl + "&edit=1" }), { rejected: true });
 }
 
+async function checkTransportSession(page) {
+  const result = await page.evaluate(async () => {
+    async function verify(previousChallenge) {
+      const port = chrome.runtime.connectNative("org.moodle_agent.transport_probe");
+      return new Promise(resolve => {
+        let challenge;
+        let verified = false;
+        const timer = setTimeout(() => {
+          port.disconnect();
+          resolve({ challenge, verified, timedOut: true });
+        }, 8000);
+        port.onMessage.addListener(message => {
+          if (message.type === "transport.session.challenge") {
+            challenge = message.challenge;
+            port.postMessage({ version: 1, type: "transport.session.verify", challenge: previousChallenge ?? challenge });
+          }
+          if (message.type === "transport.session.verified") verified = true;
+        });
+        port.onDisconnect.addListener(() => {
+          void chrome.runtime.lastError;
+          clearTimeout(timer);
+          resolve({ challenge, verified, timedOut: false });
+        });
+        port.postMessage({ version: 1, type: "transport.session.open" });
+      });
+    }
+    const first = await verify();
+    const replay = await verify(first.challenge);
+    return { first, replay };
+  });
+  assert.equal(result.first.timedOut, false);
+  assert.match(result.first.challenge, /^[a-f0-9]{32}$/);
+  assert.equal(result.first.verified, true);
+  assert.equal(result.replay.timedOut, false);
+  assert.match(result.replay.challenge, /^[a-f0-9]{32}$/);
+  assert.notEqual(result.replay.challenge, result.first.challenge);
+  assert.equal(result.replay.verified, false);
+}
+
 async function checkMoodleLab(page) {
   const observer = await readFile(new URL("../dist/perception/course-page.js", import.meta.url), "utf8");
   for (const port of ["18045", "18051"]) {
@@ -158,9 +197,11 @@ try {
   } else {
     await checkStatus(success.page, "O motor local respondeu ao teste.");
     await checkCourseEvidence(success.page);
+    await checkTransportSession(success.page);
     console.log(`Browser: ${await success.page.evaluate(() => navigator.userAgent)}`);
     console.log("Chrome started the registered host and the panel displayed the response.");
     console.log("The registered host accepted scoped synthetic course evidence and rejected an altered route.");
+    console.log("The registered host accepted a fresh challenge and rejected replay on another connection.");
     if (process.argv.includes("--moodle")) await checkMoodleLab(success.page);
   }
   await context.close();
