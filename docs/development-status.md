@@ -19,4 +19,6 @@ O segundo incremento validou enquadramento binário, limite de comprimento, UTF-
 
 ## Próximo incremento
 
-Empacotar extensão de laboratório com interface de diagnóstico da conexão e exercitar a prova em um navegador Chromium com perfil limpo. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12. O caminho declarativo permanece disponível para o laboratório enquanto o isolamento de código gerado é avaliado.
+O build já produz a extensão de diagnóstico em `dist/extension`. A verificação do pacote e os cenários do painel com API simulada elevaram a suíte a 12 testes aprovados, sem falhas ou ignorados. A evidência de RNF-06 e RNF-10 segue parcial.
+
+Preparar o lançador nativo e o registro reversível do host de laboratório para exercitar a conexão em um perfil Chromium limpo. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12. O caminho declarativo permanece disponível para o laboratório enquanto o isolamento de código gerado é avaliado.

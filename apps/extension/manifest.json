@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Moodle Agent — Laboratório",
+  "version": "0.1.0",
+  "description": "Diagnóstico local da conexão com o motor Moodle Agent.",
+  "permissions": ["nativeMessaging", "sidePanel"],
+  "action": { "default_title": "Abrir Moodle Agent" },
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "panel.html" }
+}

@@ -12,3 +12,9 @@ A prova encerra após a primeira resposta. EOF sem quadro encerra normalmente. C
 Execute `npm ci --ignore-scripts` e `npm test`. O build disponibiliza a prova em `dist/local-engine/transport-probe.js`. A reversão do commit remove o contrato experimental e seus testes. A prova é efêmera e roda sem instalação, registro de host ou migração.
 
 O round-trip verifica enquadramento e contrato sintético. Identidade do host, autenticação do canal, prevenção de replay, encerramento pelo navegador e registro no Windows exigem a integração real. O protocolo sintético não transporta dados Moodle e não constitui evidência de autorização.
+
+## Painel de diagnóstico
+
+O build empacota a extensão Manifest V3 em `dist/extension`. No Chromium, use **Carregar sem compactação** em `chrome://extensions` com o modo de desenvolvedor ativo. Fixe a extensão na barra e selecione o ícone para abrir o painel lateral. O botão **Testar conexão** envia a requisição sintética ao host `org.moodle_agent.transport_probe` e aguarda até cinco segundos. Em um perfil sem esse host, o painel deve informar que o teste falhou. Desinstale a extensão pela mesma página ao encerrar o teste.
+
+O pacote solicita somente `nativeMessaging` e `sidePanel`. O teste automatizado do painel simula a API do navegador para verificar resposta válida, versão incompatível, desconexão e liberação dos ouvintes. A validação do round-trip pelo próprio navegador ainda depende de um lançador nativo e do registro de laboratório.
