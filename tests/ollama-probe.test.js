@@ -44,3 +44,16 @@ test("produces a recipe draft and rejects undeclared columns and permissions", a
   await assert.rejects(proposeSyntheticRecipe(async () =>
     localResponse(JSON.stringify({ ...recipe, permissions: ["write"] }))), /Invalid table recipe/);
 });
+
+test("passes a bounded synthetic goal and validates the model-selected grouping", async () => {
+  const goal = "Count entries by activity name in the synthetic table.";
+  const recipe = { version: 1, operation: "count-by-column", column: "Atividade" };
+  assert.deepEqual(await proposeSyntheticRecipe(async (_url, options) => {
+    const { prompt, format } = JSON.parse(options.body);
+    assert.ok(prompt.endsWith(JSON.stringify({ goal })));
+    assert.deepEqual(format.properties.column.enum, ["Atividade", "Estado"]);
+    return localResponse(JSON.stringify(recipe));
+  }, goal), { status: "proposed", recipe });
+  await assert.rejects(proposeSyntheticRecipe(async () => assert.fail("request sent"), "á".repeat(257)),
+    /Invalid synthetic goal/);
+});
