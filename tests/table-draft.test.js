@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { prepareTableDraft } from "../dist/tool-builder/table-draft.js";
+import { prepareTableDraft, readTableDraft } from "../dist/tool-builder/table-draft.js";
 
 const recipe = { version: 1, operation: "count-by-column", column: "Estado" };
 
@@ -25,4 +25,15 @@ test("invalid identity and unexpected authority claims do not become a draft", (
   assert.throws(() => prepareTableDraft(recipe, "synthetic-counts", "1.0"), /Invalid draft identity/);
   assert.throws(() => prepareTableDraft({ ...recipe, state: "active" }, "synthetic-counts", "1.0.0"),
     /Invalid table recipe/);
+});
+
+test("revalidates serialized drafts and rejects substitution or activation claims", () => {
+  const draft = prepareTableDraft(recipe, "synthetic-counts", "1.0.0");
+  const envelope = JSON.parse(JSON.stringify(draft));
+  assert.deepEqual(readTableDraft(envelope), draft);
+  assert.throws(() => readTableDraft({ ...envelope, state: "active" }), /Invalid proposed table draft/);
+  assert.throws(() => readTableDraft({ ...envelope, manifest: { ...envelope.manifest, scope: "moodle" } }),
+    /Invalid table draft manifest/);
+  envelope.manifest.recipe.column = "Atividade";
+  assert.throws(() => readTableDraft(envelope), /Table draft digest mismatch/);
 });

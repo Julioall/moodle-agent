@@ -59,4 +59,6 @@ O runtime de laboratório aceita uma receita JSON v1 para agrupar e contar valor
 
 A proposta experimental inclui um manifesto imutável com versão de esquema, identificador, versão da ferramenta, escopo fixo de tabela sintética e receita validada. O digest SHA-256 deriva do JSON canônico para vincular a revisão à versão exata. Uma nova receita ou versão produz outro digest. O formato não emite aprovações e o digest não substitui a validação ou decisão humana.
 
+Na reabertura de uma proposta serializada, o construtor valida o estado, o escopo e a receita e recalcula o digest. A suíte verificou rejeição de substituição da receita, troca de escopo e declaração de estado ativo. O verificador de laboratório executou o documento reaberto e comparou a contagem com a referência independente.
+
 Medir precisão contra referência, completude, divergências, falhas, latência, recursos, custo IA, cobertura de testes, manutenibilidade e compatibilidade; registrar denominador, ambiente, amostra, versão e data. Testes escritos pela ferramenta não bastam. Nenhuma tool consolidada pode depender de chamada ao modelo para o caminho determinístico anunciado.

@@ -8,7 +8,7 @@ import { collectSyntheticPages } from "../dist/agent-core/synthetic-collection.j
 import { loadSyntheticCheckpoint, saveSyntheticCheckpoint } from "../dist/memory/synthetic-checkpoints.js";
 import { runTableRecipe } from "../dist/tool-runtime/table-recipe.js";
 import { proposeSyntheticRecipe } from "../dist/model-providers/ollama-probe.js";
-import { prepareTableDraft } from "../dist/tool-builder/table-draft.js";
+import { prepareTableDraft, readTableDraft } from "../dist/tool-builder/table-draft.js";
 
 const playwrightPath = process.argv[2];
 if (!playwrightPath) throw new Error("Pass the full path to Playwright's index.mjs.");
@@ -103,7 +103,8 @@ try {
     const draft = await proposeSyntheticRecipe();
     assert.equal(draft.status, "proposed");
     assert.deepEqual(draft.recipe, expectedRecipe);
-    const proposal = prepareTableDraft(draft.recipe, "synthetic-counts", "0.1.0");
+    const staged = prepareTableDraft(draft.recipe, "synthetic-counts", "0.1.0");
+    const proposal = readTableDraft(JSON.parse(JSON.stringify(staged)));
     recipe = proposal.manifest.recipe;
     proposalDigest = proposal.digest;
   }
