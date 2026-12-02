@@ -2,6 +2,11 @@ export type CoursePageObservation =
   | Readonly<{ status: "observed"; courseId: string; heading: string; language: string }>
   | Readonly<{ status: "unknown" | "unavailable" | "forbidden" | "degraded" }>;
 
+function isVisible(element: HTMLElement): boolean {
+  return typeof element.checkVisibility === "function" &&
+    element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+}
+
 export function observeLabAccount(document: Document, expectedOrigin: string) {
   const actual = new URL(document.URL);
   if (!["http://127.0.0.1:18045", "http://127.0.0.1:18051"].includes(expectedOrigin) ||
@@ -61,7 +66,7 @@ export function observeCoursePage(document: Document, expectedUrl: string): Cour
   const language = document.documentElement.lang;
   if (language === "en" && !document.querySelector('#region-main li[data-for="section"]')) {
     const notices = document.querySelectorAll<HTMLElement>("#region-main #notice.generalbox");
-    if (notices.length === 1 && notices[0]?.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
+    if (notices.length === 1 && notices[0] && isVisible(notices[0]) &&
         notices[0].innerText.trim() === "This course is currently unavailable to students") {
       return { status: "forbidden" };
     }
@@ -71,7 +76,7 @@ export function observeCoursePage(document: Document, expectedUrl: string): Cour
   const heading = headings[0];
   const regions = document.querySelectorAll("#region-main");
   if (!heading || headings.length !== 1 || regions.length !== 1 ||
-      !heading.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ||
+      !isVisible(heading) ||
       !/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/.test(language)) {
     return { status: "degraded" };
   }
@@ -89,8 +94,7 @@ export function observeCourseSections(document: Document, expectedUrl: string) {
   const ids = new Set<string>();
   const numbers = new Set<number>();
   for (const element of elements) {
-    if (element.dataset.orphan === "true" || element.classList.contains("hidden") ||
-        !element.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+    if (element.dataset.orphan === "true" || element.classList.contains("hidden") || !isVisible(element)) continue;
     const { id, number: rawNumber } = element.dataset;
     if (!id || !/^[1-9][0-9]{0,15}$/.test(id) || rawNumber === undefined ||
         !/^(0|[1-9][0-9]{0,7})$/.test(rawNumber)) return { status: "degraded" } as const;
@@ -98,7 +102,7 @@ export function observeCourseSections(document: Document, expectedUrl: string) {
     const headings = element.querySelectorAll<HTMLElement>('.sectionname[id="sectionid-' + id + '-title"]');
     const heading = headings[0];
     if (!heading || headings.length !== 1 || ids.has(id) || numbers.has(number) ||
-        !heading.checkVisibility({ visibilityProperty: true, opacityProperty: true })) {
+        !isVisible(heading)) {
       return { status: "degraded" } as const;
     }
     const title = heading.innerText.trim();

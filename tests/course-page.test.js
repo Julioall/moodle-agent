@@ -61,6 +61,15 @@ test("reports degradation for ambiguous, hidden or missing structure", () => {
   }
 });
 
+test("reports degradation when the browser cannot verify heading visibility", () => {
+  const document = pageFixture();
+  const query = document.querySelectorAll;
+  document.querySelectorAll = selector => selector === "header#page-header h1"
+    ? [{ innerText: "Synthetic course" }]
+    : query(selector);
+  assert.deepEqual(observeCourseSections(document, expected), { status: "degraded" });
+});
+
 test("observes only an unambiguous same-origin laboratory account link", () => {
   const origin = "http://127.0.0.1:18045";
   const document = links => ({
