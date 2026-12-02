@@ -3,9 +3,13 @@ import { readFile } from "node:fs/promises";
 import { readTableDraft } from "../dist/tool-builder/table-draft.js";
 import { runTableRecipe } from "../dist/tool-runtime/table-recipe.js";
 
-const [path, expectedDigest] = process.argv.slice(2);
-if (!path || !/^[a-f0-9]{64}$/.test(expectedDigest ?? "")) {
-  throw new Error("Provide the proposal file and the digest recorded by the verification run.");
+const [path, expectedDigest, expectedColumn = "Estado", ...extra] = process.argv.slice(2);
+const expectedResults = new Map([
+  ["Estado", [{ value: "Encerrada", count: 2 }, { value: "Aberta", count: 1 }]],
+  ["Atividade", [{ value: "Oficina", count: 1 }, { value: "Simulação", count: 1 }, { value: "Prática", count: 1 }]],
+]);
+if (!path || !/^[a-f0-9]{64}$/.test(expectedDigest ?? "") || !expectedResults.has(expectedColumn) || extra.length) {
+  throw new Error("Provide the proposal file, its recorded digest, and optionally the expected column.");
 }
 const draft = readTableDraft(JSON.parse(await readFile(path, "utf8")));
 assert.equal(draft.digest, expectedDigest, "Proposal does not match the recorded digest");
@@ -20,13 +24,12 @@ const reference = {
   ],
 };
 const recipe = draft.manifest.recipe;
-assert.deepEqual(runTableRecipe(recipe, [reference]), [
-  { value: "Encerrada", count: 2 },
-  { value: "Aberta", count: 1 },
-]);
+assert.equal(recipe.column, expectedColumn, "The proposal did not match the independently selected column");
+assert.deepEqual(runTableRecipe(recipe, [reference]), expectedResults.get(expectedColumn));
 assert.throws(() => runTableRecipe(recipe, [{ ...reference, records: reference.records.slice(0, 2) }]),
   /Incomplete table input/);
-assert.throws(() => runTableRecipe(recipe, [{ ...reference, columns: ["Atividade", "Mudou"] }]),
+const changedColumns = reference.columns.map(column => column === expectedColumn ? "Mudou" : column);
+assert.throws(() => runTableRecipe(recipe, [{ ...reference, columns: changedColumns }]),
   /Recipe column is missing or ambiguous/);
 
 console.log(JSON.stringify({

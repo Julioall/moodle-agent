@@ -63,6 +63,15 @@ Na reabertura de uma proposta serializada, o construtor valida o estado, o escop
 
 Para produzir um artefato de revisão local, acrescente `--proposal-file caminho-novo.json` ao cenário Chromium com `--propose`. O arquivo só é criado após os testes do cenário e a criação falha se o destino já existir. Registre o digest mostrado na execução e rode `node scripts/review-table-draft.mjs caminho-novo.json DIGEST`. O comando reabre a proposta com o digest fornecido separadamente, compara a contagem em uma segunda fixture e verifica que dados incompletos e mudanças de coluna interrompem a execução. O relatório mantém o estado `proposed`; a revisão de laboratório não concede permissões.
 
+Também é possível enviar uma nova solicitação sintética via CLI após `npm run build`, com o Ollama local e `gemma3:1b` disponíveis. A proposta produzida pelo comando aguarda revisão. Defina a coluna esperada independentemente da resposta do modelo e use o digest exibido na primeira etapa.
+
+```powershell
+node scripts/propose-table-draft.mjs 'Count entries by activity name in the synthetic table.' proposta-nova.json
+node scripts/review-table-draft.mjs proposta-nova.json DIGEST Atividade
+```
+
+O destino deve ser novo. Quando o modelo retorna `unsupported`, o comando informa o estado sem criar arquivo. A suíte operacional em Windows executou uma proposta por `Atividade` e verificou a recusa de uma solicitação sintética de exclusão.
+
 No painel da extensão, **Revisar proposta de laboratório** abre esse JSON local e exibe identidade, versão, escopo, coluna e digest. A validação compartilha o contrato com o motor e recalcula o hash no navegador. A verificação no Chromium confirmou a apresentação do arquivo íntegro e a rejeição de um digest alterado com o host nativo desregistrado. Para revisar a origem, compare o digest exibido com o registrado separadamente na verificação. A aprovação e a ativação exigem etapas próprias.
 
 Medir precisão contra referência, completude, divergências, falhas, latência, recursos, custo IA, cobertura de testes, manutenibilidade e compatibilidade; registrar denominador, ambiente, amostra, versão e data. Testes escritos pela ferramenta não bastam. Nenhuma tool consolidada pode depender de chamada ao modelo para o caminho determinístico anunciado.
