@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-async function checkSelfProfile(page, origin, courseUrl, expectedAccount) {
+async function readSelfProfile(page, origin, courseUrl) {
   const profiles = page.locator('#user-action-menu a[href$="/user/profile.php"]');
   assert.equal(await profiles.count(), 1);
   const href = new URL(await profiles.getAttribute("href"), courseUrl);
@@ -10,9 +10,21 @@ async function checkSelfProfile(page, origin, courseUrl, expectedAccount) {
     const { observeLabSelfProfile } = await import("/__moodle-agent-lab-observer.js");
     return observeLabSelfProfile(document, expectedOrigin);
   }, origin);
-  assert.deepEqual(account, { status: "observed", accountId: expectedAccount });
   await page.goto(courseUrl, { waitUntil: "domcontentloaded" });
   assert.equal(page.url(), courseUrl);
+  return account;
+}
+
+function checkAccount(account, expectedAccount) {
+  if (account.status !== "observed" || account.accountId !== expectedAccount) {
+    throw new Error("Laboratory account did not match the authorized reference.");
+  }
+}
+
+async function logIn(login, username) {
+  await login.locator('input[name="username"]').fill(username);
+  await login.locator('input[type="password"]').fill("SyntheticTeacher!2026");
+  await login.locator('button[type="submit"]').click();
 }
 
 export async function runMoodleLabScenario(context, browserVersion, port, observer, verifyEvidenceTransport) {
@@ -50,12 +62,11 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
     let changedInterface = null;
     let missingSession = null;
     let accountObservationStatus = null;
+    let swappedAccountRejected = false;
     if (authenticated) {
       await page.goto(`${origin}/my/courses.php`, { waitUntil: "domcontentloaded" });
       await page.waitForURL(`${origin}/login/index.php`);
-      await login.locator('input[name="username"]').fill("ma-lab-teacher");
-      await login.locator('input[type="password"]').fill("SyntheticTeacher!2026");
-      await login.locator('button[type="submit"]').click();
+      await logIn(login, "ma-lab-teacher");
       await page.waitForURL(`${origin}/my/courses.php`);
       const courseTitle = "Moodle Agent Synthetic Course";
       const course = page.getByRole("link", { name: courseTitle, exact: true });
@@ -79,7 +90,7 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
         assert.deepEqual(account, { status: "unknown" });
         accountObservationStatus = "unknown";
         if (expectedAccount !== "unknown") {
-          await checkSelfProfile(page, origin, destination.href, expectedAccount);
+          checkAccount(await readSelfProfile(page, origin, destination.href), expectedAccount);
           accountObservationStatus = "observed";
         }
       }
@@ -91,10 +102,10 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
         status: "observed", courseId: destination.searchParams.get("id"),
         heading: courseTitle, language: landmarks.language,
       });
-        if (accountObservationStatus === "observed") {
-          await checkSelfProfile(page, origin, destination.href, expectedAccount);
-        }
-        await verifyEvidenceTransport(destination.href, observation);
+      if (accountObservationStatus === "observed") {
+        checkAccount(await readSelfProfile(page, origin, destination.href), expectedAccount);
+      }
+      await verifyEvidenceTransport(destination.href, observation);
       changedInterface = await page.evaluate(async expectedUrl => {
         const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
         document.querySelector("header#page-header h1").hidden = true;
@@ -119,9 +130,23 @@ export async function runMoodleLabScenario(context, browserVersion, port, observ
         }, origin);
         assert.deepEqual(account, { status: "unavailable" });
       }
+      const alternateAccount = process.env["MOODLE_LAB_ALTERNATE_" + port];
+      if (alternateAccount !== undefined) {
+        assert.equal(accountObservationStatus, "observed");
+        assert.match(alternateAccount, /^[1-9][0-9]{0,15}$/);
+        assert.notEqual(alternateAccount, expectedAccount);
+        await logIn(login, "ma-lab-alternate");
+        await page.waitForURL(destination.href);
+        await heading.waitFor();
+        const alternate = await readSelfProfile(page, origin, destination.href);
+        checkAccount(alternate, alternateAccount);
+        assert.throws(() => checkAccount(alternate, expectedAccount), /did not match the authorized reference/);
+        swappedAccountRejected = true;
+      }
     }
     return {
-      port, browser: browserVersion, ...landmarks, courseHeading, changedInterface, missingSession, accountObservationStatus,
+      port, browser: browserVersion, ...landmarks, courseHeading, changedInterface, missingSession,
+      accountObservationStatus, swappedAccountRejected,
     };
   } finally {
     await page.close();

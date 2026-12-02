@@ -31,7 +31,7 @@ Com o Playwright preparado conforme a [prova de transporte](../../docs/transport
 
 ### Cenário autenticado
 
-O script a seguir aguarda os processos de instalação existentes, verifica se o Moodle ainda requer atualização, prepara a conta de professor e o curso sintéticos e executa o verificador. A escrita pertence à preparação dos dados de teste no laboratório.
+O script a seguir aguarda os processos de instalação existentes, verifica se o Moodle ainda requer atualização, prepara o curso e duas contas de professor sintéticas e executa o verificador. A escrita pertence à preparação dos dados de teste no laboratório.
 
 ```powershell
 npm.cmd run build
@@ -39,5 +39,21 @@ npm.cmd run build
 ```
 
 Na variante `--teacher`, o verificador espera redirecionamento de **Meus cursos** para o login em um contexto sem sessão. Depois de autenticar a conta sintética, espera que o curso apareça e que sua página exiba o título esperado. A prova aplica o observador compilado ao DOM e compara identificador, título e idioma com a referência do cenário. Em seguida, oculta o título somente no DOM da aba descartável e espera degradação. Limpa os cookies desse contexto, revisita a página autorizada e verifica que o redirecionamento ao login sinaliza sessão indisponível. A certificação de AC-05 também requer executar a capacidade de leitura pela ponte autorizada do produto nas duas versões.
+
+Para incluir a troca de conta, depois da preparação do laboratório, defina as referências somente a partir do banco sintético e execute o cenário com Native Messaging:
+
+```powershell
+foreach ($series in '45', '51') {
+    foreach ($reference in @(@('ACCOUNT','ma-lab-teacher'), @('ALTERNATE','ma-lab-alternate'))) {
+        $kind, $username = $reference
+        $id = docker exec "moodle-agent-lab$series-db-1" psql -U moodle -d moodle -Atc "select id from mdl_user where username='$username' and deleted=0"
+        if ($LASTEXITCODE -ne 0 -or $id -notmatch '^[1-9][0-9]*$') { throw 'Referência sintética inválida' }
+        Set-Item -Path "Env:MOODLE_LAB_${kind}_180$series" -Value $id
+    }
+}
+node scripts/verify-windows-browser-probe.mjs (Join-Path $lab 'node_modules/playwright/index.mjs') --moodle
+```
+
+O cenário confirma que a segunda conta acessa o mesmo curso, mas seu ID diverge da referência original. O verificador encerra a tentativa da conta alternativa sem enviar evidência dessa conta ao host.
 
 Configuração inspirada no [ambiente Moodle Docker](https://github.com/moodlehq/moodle-docker). As versões de aplicação seguem o [catálogo de releases do Moodle](https://moodledev.io/general/releases).

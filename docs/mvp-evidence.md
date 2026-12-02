@@ -4,7 +4,7 @@ Esta matriz acompanha os [critérios normativos](acceptance-criteria.md). **Parc
 
 | Critério | Estado | Evidência verificada | Próxima verificação |
 |---|---|---|---|
-| AC-01 | Parcial | No menu Boost, o ID da conta ficou indeterminado. Em ambas as versões, duas visitas à página do próprio perfil confirmaram o ID da fixture antes e depois da leitura; após remoção da sessão, o login indicou indisponibilidade. | Demonstrar o vínculo de instalação, conta e sessão pela ponte, com autorização para as rotas usadas. |
+| AC-01 | Parcial | Em ambas as versões, duas visitas à página do próprio perfil confirmaram o ID da fixture antes e depois da leitura. Após remover a sessão, o login indicou indisponibilidade. O cenário integrado detectou a troca para uma segunda conta com acesso ao mesmo curso e não encaminhou dados dessa conta. | Demonstrar o vínculo de instalação, conta e sessão na ponte do produto, com autorização para as rotas usadas. |
 | AC-02 | Parcial | O coletor percorreu dois links sintéticos no Chromium, preservando a rota e o orçamento (`6cbdefa`). | Exercitar a navegação autorizada com contexto de conta e estratégia adaptativa em Moodle real. |
 | AC-03 | Parcial | A extração Chromium coincidiu com os registros esperados e reteve as URLs sintéticas (`1aae1a4`, `6cbdefa`). | Executar a extração pela ponte, com origem, horário e estratégia, e comparar com referência independente. |
 | AC-04 | Parcial | Testes detectaram lacunas, duplicatas, totais conflitantes, filtros divergentes e cobertura desconhecida em tabelas sintéticas (`60b65ea`, `1aae1a4`, `6cbdefa`). | Reproduzir as condições em DOM Moodle e verificar o efeito sobre a completude na saída do produto. |

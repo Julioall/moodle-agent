@@ -24,22 +24,6 @@ if (!$course) {
     ]);
 }
 
-$user = $DB->get_record('user', ['username' => 'ma-lab-teacher', 'mnethostid' => $CFG->mnet_localhost_id]);
-if (!$user) {
-    $userId = user_create_user((object) [
-        'username' => 'ma-lab-teacher',
-        'password' => 'SyntheticTeacher!2026',
-        'firstname' => 'Synthetic',
-        'lastname' => 'Teacher',
-        'email' => 'ma-lab-teacher@example.invalid',
-        'auth' => 'manual',
-        'confirmed' => 1,
-        'mnethostid' => $CFG->mnet_localhost_id,
-    ]);
-} else {
-    $userId = $user->id;
-}
-
 $manual = enrol_get_plugin('manual');
 if (!$manual) {
     throw new RuntimeException('Manual enrolment is required in the lab.');
@@ -50,5 +34,18 @@ if (!$instance) {
     throw new RuntimeException('Course has no manual enrolment instance.');
 }
 $role = $DB->get_record('role', ['shortname' => 'editingteacher'], '*', MUST_EXIST);
-$manual->enrol_user($instance, $userId, $role->id);
-echo "Synthetic teacher and course ready.\n";
+foreach (['ma-lab-teacher' => 'Teacher', 'ma-lab-alternate' => 'Alternate'] as $username => $lastname) {
+    $user = $DB->get_record('user', ['username' => $username, 'mnethostid' => $CFG->mnet_localhost_id]);
+    $userId = $user ? $user->id : user_create_user((object) [
+        'username' => $username,
+        'password' => 'SyntheticTeacher!2026',
+        'firstname' => 'Synthetic',
+        'lastname' => $lastname,
+        'email' => $username . '@example.invalid',
+        'auth' => 'manual',
+        'confirmed' => 1,
+        'mnethostid' => $CFG->mnet_localhost_id,
+    ]);
+    $manual->enrol_user($instance, $userId, $role->id);
+}
+echo "Synthetic teachers and course ready.\n";
