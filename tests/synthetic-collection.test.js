@@ -49,6 +49,19 @@ test("stops on page budget, redirected response, or access denial", async () => 
   assert.equal(denied.coverage.status, "partial");
 });
 
+test("reports conflicting evidence even after reaching the final page", async () => {
+  const { checkpoint } = await collectSyntheticPages(async url => response(url), scope, 1);
+  const result = await collectSyntheticPages(async url => {
+    const page = response(url);
+    if (url === secondUrl) page.observation.expectedRecords += 1;
+    return page;
+  }, scope, 2, undefined, checkpoint);
+  assert.equal(result.reason, "inconsistent");
+  assert.equal(result.coverage.status, "inconsistent");
+  assert.equal(result.coverage.expectedRecords, null);
+  assert.deepEqual(result.checkpoint, checkpoint);
+});
+
 test("discards an in-flight observation after cancellation", async () => {
   const controller = new AbortController();
   const result = await collectSyntheticPages(async (url, signal) => {

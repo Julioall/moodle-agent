@@ -53,9 +53,9 @@ export async function collectSyntheticPages(
       expectedRecords: table.expectedRecords,
       recordIds: table.records.map(record => record.id),
     })));
-    const checkpoint: SyntheticCheckpoint = {
-      version: 1, scope, pageDigests: pageDigests.length < priorDigests.length ? priorDigests : pageDigests,
-    };
+    if (coverage.status === "inconsistent") reason = "inconsistent";
+    const keepPrior = reason === "inconsistent" || pageDigests.length < priorDigests.length;
+    const checkpoint: SyntheticCheckpoint = { version: 1, scope, pageDigests: keepPrior ? priorDigests : pageDigests };
     return { reason, coverage, pages, checkpoint };
   }
 
