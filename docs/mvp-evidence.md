@@ -28,3 +28,5 @@ Esta matriz acompanha os [critérios normativos](acceptance-criteria.md). **Parc
 - **Moodle** — [Laboratório](../laboratory/moodle/README.md) com 4.5.16 e 5.1.9. O [perfil de compatibilidade](compatibility.md) registra os resultados autenticados em cada ambiente.
 
 A implantação privilegiada permanece sujeita à avaliação do isolamento e à aprovação da versão exata do supervisor. A preparação institucional inclui revisão independente, autorização e validação na estação e na instalação concedidas.
+
+O [roteiro de validação institucional](institutional-validation.md) descreve a ação, o resultado esperado e o registro de evidência de cada critério após os gates aplicáveis.
