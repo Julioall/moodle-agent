@@ -4,6 +4,8 @@ Decisão do responsável: começar com testes unitários e de integração. Labo
 
 ## Camadas
 
+Os cenários exploratórios de professor e coordenação e seus resultados esperados estão na [validação da ideia](project-validation.md).
+
 - Unitários: contratos, normalização, paginação, deduplicação, evidência, política, orçamento, resolução, versões e composição.
 - Integração: extensão↔host↔supervisor↔runtime, persistência, falhas, sessão, cancelamento, validação de manifesto, importação, backup e rollback.
 - Fixtures: páginas sintéticas/sanitizadas, variações de idioma/tema, carregamento tardio, tabela vazia, duplicação, ausência de total, filtro, login expirado, permissão negada, DOM mutável, arquivo malicioso.

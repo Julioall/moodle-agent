@@ -5,6 +5,7 @@ Baseline inicial de 2026-12-01. **Decisão** = preferência confirmada pelo resp
 | Documento | Propósito |
 |---|---|
 | [Visão](product-vision.md) | Problema, público, objetivos e não objetivos |
+| [Validação da ideia](project-validation.md) | Evidências de descoberta e cenários experimentais |
 | [Requisitos](requirements.md) | Requisitos normativos e prioridades |
 | [Arquitetura](architecture.md) | Componentes, fronteiras e fluxo |
 | [Leituras](read-contract.md) | Contratos, evidência e completude |
