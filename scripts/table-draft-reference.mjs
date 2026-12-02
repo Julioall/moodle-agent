@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 import { open } from "node:fs/promises";
 import { readTableDraft } from "../dist/tool-builder/table-draft.js";
+import { runTableRecipe } from "../dist/tool-runtime/table-recipe.js";
+import { tableReviewFixture } from "../dist/tool-runtime/table-review-fixture.js";
+
+export function verifyDraftReference({ draft, expected }) {
+  const [reference] = tableReviewFixture;
+  const recipe = draft.manifest.recipe;
+  assert.deepEqual(runTableRecipe(recipe, [reference]), expected);
+  assert.throws(() => runTableRecipe(recipe, [{ ...reference, records: reference.records.slice(0, 2) }]),
+    /Incomplete table input/);
+  const changedColumns = reference.columns.map(column => column === recipe.column ? "Mudou" : column);
+  assert.throws(() => runTableRecipe(recipe, [{ ...reference, columns: changedColumns }]),
+    /Recipe column is missing or ambiguous/);
+  return ["reference-output", "reject-incomplete-input", "reject-missing-column"];
+}
 
 const expectedResults = new Map([
   ["Estado", [{ value: "Encerrada", count: 2 }, { value: "Aberta", count: 1 }]],
