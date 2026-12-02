@@ -1,9 +1,25 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { prepareTableDraft, readTableDraft } from "../dist/tool-builder/table-draft.js";
+import { prepareTableDraft, readTableDraft, reviewTableDraftRevision } from "../dist/tool-builder/table-draft.js";
 
 const recipe = { version: 1, operation: "count-by-column", column: "Estado" };
+
+test("reviews a later version of the same proposed tool", () => {
+  const previous = prepareTableDraft(recipe, "synthetic-counts", "1.9.3");
+  const candidate = prepareTableDraft({ ...recipe, column: "Atividade" }, "synthetic-counts", "1.10.0");
+  assert.deepEqual(reviewTableDraftRevision(previous, candidate), {
+    state: "proposed", previousDigest: previous.digest, candidateDigest: candidate.digest,
+  });
+  for (const version of ["1.9.3", "1.9.2", "0.99.99"]) {
+    assert.throws(() => reviewTableDraftRevision(previous, prepareTableDraft(recipe, "synthetic-counts", version)),
+      /increase the version/);
+  }
+  assert.throws(() => reviewTableDraftRevision(previous, prepareTableDraft(recipe, "other-tool", "2.0.0")),
+    /changed identity or scope/);
+  assert.throws(() => reviewTableDraftRevision(previous, { ...candidate, digest: previous.digest }),
+    /digest mismatch/);
+});
 
 test("binds a proposed manifest to the exact recipe, identity, version and scope", () => {
   const draft = prepareTableDraft(recipe, "synthetic-counts", "1.0.0");
