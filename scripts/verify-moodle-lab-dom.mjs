@@ -6,6 +6,7 @@ const [playwrightPath, ...options] = process.argv.slice(2);
 const authenticated = options.includes("--teacher");
 const ports = options.filter(option => option !== "--teacher");
 assert.ok(playwrightPath && ports.length > 0 && ports.every(port => ["18045", "18051"].includes(port)));
+assert.equal(new Set(ports).size, ports.length, "Pass each Moodle port once.");
 const { chromium } = await import(pathToFileURL(playwrightPath).href);
 const observer = authenticated
   ? await readFile(new URL("../dist/perception/course-page.js", import.meta.url), "utf8")
@@ -43,6 +44,8 @@ try {
       assert.equal(landmarks.mainRegions, 1);
       assert.equal(landmarks.fixtureMarkers, 0);
       let courseHeading = null;
+      let changedInterface = null;
+      let missingSession = null;
       if (authenticated) {
         await page.goto(`${origin}/my/courses.php`, { waitUntil: "domcontentloaded" });
         await page.waitForURL(`${origin}/login/index.php`);
@@ -70,8 +73,25 @@ try {
           status: "observed", courseId: destination.searchParams.get("id"),
           heading: courseTitle, language: landmarks.language,
         });
+        changedInterface = await page.evaluate(async expectedUrl => {
+          const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
+          document.querySelector("header#page-header h1").hidden = true;
+          return observeCoursePage(document, expectedUrl);
+        }, destination.href);
+        assert.deepEqual(changedInterface, { status: "degraded" });
+
+        await context.clearCookies();
+        await page.goto(destination.href, { waitUntil: "domcontentloaded" });
+        await page.waitForURL(`${origin}/login/index.php`);
+        missingSession = await page.evaluate(async expectedUrl => {
+          const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
+          return observeCoursePage(document, expectedUrl);
+        }, destination.href);
+        assert.deepEqual(missingSession, { status: "unavailable" });
       }
-      console.log(JSON.stringify({ port, browser: browser.version(), ...landmarks, courseHeading }));
+      console.log(JSON.stringify({
+        port, browser: browser.version(), ...landmarks, courseHeading, changedInterface, missingSession,
+      }));
     } finally {
       await context.close();
     }
