@@ -15,6 +15,13 @@ const reportDetails = document.querySelector("#verification-details");
 let selectedDraft;
 let selection = 0;
 
+async function readReviewJson(file) {
+  if (file.size === 0 || file.size > 4096) throw new Error("Invalid review file size");
+  const bytes = await file.arrayBuffer();
+  if (bytes.byteLength !== file.size) throw new Error("Review file changed during read");
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}
+
 input.addEventListener("change", async () => {
   const revision = ++selection;
   const file = input.files[0];
@@ -32,8 +39,7 @@ input.addEventListener("change", async () => {
   if (!file) return;
 
   try {
-    if (file.size > 4096) throw new Error("Proposal too large");
-    const proposal = JSON.parse(await file.text());
+    const proposal = await readReviewJson(file);
     const manifest = await validateProposal(proposal);
     if (revision !== selection) return;
     document.querySelector("#proposal-tool").textContent = `${manifest.id} · ${manifest.version}`;
@@ -79,8 +85,7 @@ reportInput.addEventListener("change", async () => {
   if (!file || !draft) return;
   const isCurrent = () => selectedDraft === draft && reportInput.files[0] === file;
   try {
-    if (file.size > 4096) throw new Error("Report too large");
-    const report = JSON.parse(await file.text());
+    const report = await readReviewJson(file);
     if (!isCurrent()) return;
     const checks = ["reference-output", "reject-unknown-operation", "reject-oversized-input", "observe-confinement"];
     if (!report || typeof report !== "object" || Object.keys(report).length !== 10 ||

@@ -93,6 +93,14 @@ async function checkProposal(page) {
   await uploadReport(report);
   await page.getByText("Relatório corresponde à proposta. A proposta segue em revisão.", { exact: true }).waitFor();
   await page.getByText(report.image, { exact: true }).waitFor();
+  await reportInput.setInputFiles({
+    name: "oversized-report.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(report) + " ".repeat(4096)),
+  });
+  await page.getByText("Relatório inválido ou incompatível com a proposta.", { exact: true }).waitFor();
+  assert.equal(await page.locator("#verification-details").isVisible(), false);
+  await uploadReport(report);
+  await page.getByText("Relatório corresponde à proposta. A proposta segue em revisão.", { exact: true }).waitFor();
   await uploadReport({ ...report, draftDigest: draft.digest });
   await page.getByText("Relatório inválido ou incompatível com a proposta.", { exact: true }).waitFor();
   assert.equal(await page.locator("#verification-details").isVisible(), false);
