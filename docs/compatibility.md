@@ -18,6 +18,8 @@ Falha estrutural permite estratégia alternativa autorizada; acesso negado encer
 
 ## Base de conhecimento
 
+Os checkouts de laboratório 4.5.16 e 5.1.9 definem a página de curso com o prefixo de tipo `course-view-` e usam `header#page-header` no Boost. O observador experimental confirma a rota exata, a unicidade do título visível e a existência de uma única região principal. A inspeção estática dos dois checkouts orientou a estratégia. A confirmação operacional depende do cenário autenticado.
+
 Referenciar branches/tags oficiais, templates Mustache, padrões DOM, acessibilidade, seletores e cenários Behat, com versão e contexto. Temas podem sobrescrever templates e seletores; HTML efetivamente observado é autoridade operacional. Monitorar releases oficiais, revalidar e promover novas estratégias somente após gates.
 
 ## Matriz inicial

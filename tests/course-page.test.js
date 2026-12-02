@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { observeCoursePage } from "../dist/perception/course-page.js";
+
+const expected = "http://127.0.0.1:18045/course/view.php?id=12";
+
+function pageFixture({
+  url = expected, bodyId = "page-course-view-topics", headings = ["Synthetic course"],
+  regionCount = 1, visible = true, lang = "en",
+} = {}) {
+  return {
+    URL: url,
+    body: { id: bodyId },
+    documentElement: { lang },
+    querySelectorAll(selector) {
+      if (selector === "header#page-header h1") {
+        return headings.map(innerText => ({ innerText, checkVisibility: () => visible }));
+      }
+      assert.equal(selector, "#region-main");
+      return Array.from({ length: regionCount });
+    },
+  };
+}
+
+test("observes the course heading and identifier for the intended route", () => {
+  assert.deepEqual(observeCoursePage(pageFixture(), expected), {
+    status: "observed", courseId: "12", heading: "Synthetic course", language: "en",
+  });
+});
+
+test("recognizes login without accepting a different origin, course or query", () => {
+  assert.equal(observeCoursePage(pageFixture({
+    url: "http://127.0.0.1:18045/login/index.php", bodyId: "page-login-index",
+  }), expected).status, "unavailable");
+  for (const url of [expected.replace("18045", "18051"), expected.replace("id=12", "id=13"), expected + "&edit=1"]) {
+    assert.equal(observeCoursePage(pageFixture({ url }), expected).status, "unknown");
+  }
+});
+
+test("reports degradation for ambiguous, hidden or missing structure", () => {
+  for (const variant of [
+    { headings: [] }, { headings: ["First", "Second"] }, { visible: false },
+    { headings: [" "] }, { regionCount: 0 }, { lang: "" },
+  ]) {
+    assert.equal(observeCoursePage(pageFixture(variant), expected).status, "degraded");
+  }
+});

@@ -41,4 +41,6 @@ O [laboratório Moodle](../laboratory/moodle/README.md) define duas instalaçõe
 
 O laboratório inclui uma fixture CLI de curso e professor e um cenário de navegador para comparar o redirecionamento sem sessão e a navegação autenticada. O PHP dos dois contêineres aceitou a sintaxe da fixture, o verificador passou em `node --check` e `npm test` passou os 16 testes. Os instaladores ainda estavam aplicando os plugins Moodle na última inspeção. A fixture e o cenário autenticado aguardam a conclusão da instalação.
 
+O observador de página de curso agora integra o cenário autenticado. Foi derivado dos checkouts oficiais fixados e retorna ID, título visível e idioma, com estados explícitos para sessão indisponível, rota desconhecida e DOM degradado. `npm test` passou com 19 testes, incluindo três testes unitários do observador. Essa é evidência parcial de RF-02/03/05 e AC-03/11. A execução do observador em Moodle real ainda depende de concluir a instalação dos plugins.
+
 A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12.

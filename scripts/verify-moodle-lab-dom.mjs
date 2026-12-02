@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
 const [playwrightPath, ...options] = process.argv.slice(2);
@@ -6,14 +7,23 @@ const authenticated = options.includes("--teacher");
 const ports = options.filter(option => option !== "--teacher");
 assert.ok(playwrightPath && ports.length > 0 && ports.every(port => ["18045", "18051"].includes(port)));
 const { chromium } = await import(pathToFileURL(playwrightPath).href);
+const observer = authenticated
+  ? await readFile(new URL("../dist/perception/course-page.js", import.meta.url), "utf8")
+  : null;
 const browser = await chromium.launch({ channel: "chromium" });
 try {
   for (const port of ports) {
     const origin = `http://127.0.0.1:${port}`;
     const context = await browser.newContext();
     try {
-      await context.route("**/*", route =>
-        new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+      await context.route("**/*", route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== origin) return route.abort();
+        if (observer && url.href === origin + "/__moodle-agent-lab-observer.js") {
+          return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: observer });
+        }
+        return route.continue();
+      });
       const page = await context.newPage();
       page.setDefaultTimeout(60000);
       page.setDefaultNavigationTimeout(60000);
@@ -52,6 +62,14 @@ try {
         await heading.waitFor();
         courseHeading = await heading.textContent();
         assert.equal(courseHeading?.trim(), courseTitle);
+        const observation = await page.evaluate(async expectedUrl => {
+          const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
+          return observeCoursePage(document, expectedUrl);
+        }, destination.href);
+        assert.deepEqual(observation, {
+          status: "observed", courseId: destination.searchParams.get("id"),
+          heading: courseTitle, language: landmarks.language,
+        });
       }
       console.log(JSON.stringify({ port, browser: browser.version(), ...landmarks, courseHeading }));
     } finally {

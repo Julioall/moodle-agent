@@ -39,9 +39,10 @@ foreach ($series in '45', '51') {
     docker exec $container php /tmp/seed-course.php
     if ($LASTEXITCODE -ne 0) { throw "Falha ao preparar a fixture em $container" }
 }
+npm.cmd run build
 node scripts/verify-moodle-lab-dom.mjs (Join-Path $lab 'node_modules/playwright/index.mjs') 18045 18051 --teacher
 ```
 
-Na variante `--teacher`, o verificador espera redirecionamento de **Meus cursos** para o login em um contexto sem sessão. Depois de autenticar a conta sintética, espera que o curso apareça e que sua página exiba o título esperado. O resultado registra a evidência do cenário de navegador. A certificação de AC-05 requer também executar a capacidade de leitura pela ponte autorizada do produto nas duas versões.
+Na variante `--teacher`, o verificador espera redirecionamento de **Meus cursos** para o login em um contexto sem sessão. Depois de autenticar a conta sintética, espera que o curso apareça e que sua página exiba o título esperado. A prova aplica o observador compilado ao DOM e compara identificador, título e idioma com a referência do cenário. A certificação de AC-05 requer também executar a capacidade de leitura pela ponte autorizada do produto nas duas versões.
 
 Configuração inspirada no [ambiente Moodle Docker](https://github.com/moodlehq/moodle-docker). As versões de aplicação seguem o [catálogo de releases do Moodle](https://moodledev.io/general/releases).
