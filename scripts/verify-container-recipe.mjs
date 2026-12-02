@@ -1,16 +1,27 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFile, mkdtemp, rm } from "node:fs/promises";
+import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadDraftForReview } from "./table-draft-reference.mjs";
 
 const args = process.argv.slice(2);
+let reportPath;
+const reportIndex = args.indexOf("--report");
+if (reportIndex !== -1) {
+  reportPath = args[reportIndex + 1];
+  if (!reportPath || reportPath.startsWith("--") || reportIndex !== args.length - 2) {
+    throw new Error("Use --report followed by a new destination file at the end of the command");
+  }
+  args.splice(reportIndex, 2);
+}
 if (args.length > 4) throw new Error("Unexpected verification arguments");
 const review = args.length ? await loadDraftForReview(...args) : null;
+if (reportPath && !review) throw new Error("A report requires a specific proposal and its digest");
 
 const prefix = join(tmpdir(), "moodle-agent-container-");
 const directory = await mkdtemp(prefix);
+let report;
 
 function docker(args, options = {}) {
   const result = spawnSync("docker", args, { encoding: "utf8", timeout: 15000, ...options });
@@ -84,8 +95,25 @@ try {
   console.log("PASS: observed read-only /tmp, loopback-only interfaces and restricted process privileges");
   console.log("PASS: isolated declarative recipe, unknown operation and oversized input");
   console.log(image);
-  if (review) console.log(JSON.stringify({ state: review.draft.state, draftDigest: review.draft.digest, image }));
+  if (review) {
+    report = {
+      version: 1,
+      kind: "laboratory-recipe-verification",
+      state: review.draft.state,
+      draftDigest: review.draft.digest,
+      scope: review.draft.manifest.scope,
+      image,
+      operation: recipe.operation,
+      column: recipe.column,
+      verifiedAt: new Date().toISOString(),
+      passed: ["reference-output", "reject-unknown-operation", "reject-oversized-input", "observe-confinement"],
+    };
+  }
 } finally {
   assert.ok(directory.startsWith(prefix) && directory.length > prefix.length);
   await rm(directory, { recursive: true, force: true });
+}
+if (report) {
+  if (reportPath) await writeFile(reportPath, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
+  console.log(JSON.stringify(report));
 }

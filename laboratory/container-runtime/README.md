@@ -15,3 +15,5 @@ node scripts/verify-container-recipe.mjs proposta-nova.json DIGEST Estado distin
 ```
 
 O verificador reconstrói o manifesto e valida o digest, a operação e a coluna antes de criar o contexto de build. Envia ao worker somente a receita declarativa. Compara a saída com a referência do laboratório e registra o digest da proposta e o identificador da imagem usados. O manifesto permanece em `proposed`.
+
+Acrescente `--report evidencia-nova.json` para guardar o resultado. O arquivo contém versão do formato, escopo, digest da proposta, ID da imagem, operação, coluna, horário UTC e verificações aprovadas. O verificador só cria o arquivo depois de passar todos os testes e limpar os contêineres. Um destino existente é recusado. O JSON é evidência local sem assinatura e não constitui aprovação para ativação.
