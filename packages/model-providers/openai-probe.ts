@@ -11,18 +11,25 @@ export async function probeOpenAI(apiKey: string, model: string, request: typeof
       model, store: false, max_output_tokens: 64,
       input: "Reply with exactly the ASCII word BLUE, with no punctuation.",
     }),
+  }).catch(() => {
+    throw new Error("OpenAI laboratory request failed");
   });
   if (!response.ok || !response.body) {
-    await response.body?.cancel();
+    await response.body?.cancel().catch(() => {});
     throw new Error(`OpenAI laboratory probe failed (HTTP ${response.status})`);
   }
   const chunks: Uint8Array[] = [];
   let bytes = 0;
-  for await (const chunk of response.body) {
-    bytes += chunk.byteLength;
-    if (bytes > 32768) throw new Error("OpenAI laboratory response exceeds the limit");
-    chunks.push(chunk);
+  try {
+    for await (const chunk of response.body) {
+      bytes += chunk.byteLength;
+      if (bytes > 32768) break;
+      chunks.push(chunk);
+    }
+  } catch {
+    throw new Error("OpenAI laboratory response could not be read");
   }
+  if (bytes > 32768) throw new Error("OpenAI laboratory response exceeds the limit");
   try {
     const result = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
     const messages = result.output?.filter((item: { type: string }) => item.type === "message");

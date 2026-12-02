@@ -23,3 +23,26 @@ test("reports failed requests without echoing the provider response", async () =
   await assert.rejects(probeOpenAI("fixture-key", "fixture-model", async () => new Response("private")),
     { message: "Invalid OpenAI laboratory response" });
 });
+
+test("keeps transport and stream errors out of probe diagnostics", async () => {
+  await assert.rejects(probeOpenAI("fixture-key", "fixture-model", async () => {
+    throw new Error("private transport detail");
+  }), { message: "OpenAI laboratory request failed" });
+
+  const body = new ReadableStream({
+    start(controller) { controller.error(new Error("private stream detail")); },
+  });
+  await assert.rejects(probeOpenAI("fixture-key", "fixture-model", async () => new Response(body)),
+    { message: "OpenAI laboratory response could not be read" });
+});
+
+test("stops reading an oversized OpenAI response", async () => {
+  let cancelled = false;
+  const body = new ReadableStream({
+    start(controller) { controller.enqueue(new Uint8Array(32769)); },
+    cancel() { cancelled = true; },
+  });
+  await assert.rejects(probeOpenAI("fixture-key", "fixture-model", async () => new Response(body)),
+    { message: "OpenAI laboratory response exceeds the limit" });
+  assert.equal(cancelled, true);
+});
