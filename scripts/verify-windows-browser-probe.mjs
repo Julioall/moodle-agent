@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { prepareTableDraft } from "../dist/tool-builder/table-draft.js";
 import { courseEvidenceExchange, runMoodleLabScenario } from "./moodle-lab-scenario.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const extension = join(root, "dist", "extension");
-const registrationScript = join(root, "scripts", "register-windows-probe.ps1");
+const bundleOption = process.argv.indexOf("--bundle");
+const bundle = bundleOption < 0 ? null : process.argv[bundleOption + 1];
+if (bundleOption >= 0 && (!bundle || !isAbsolute(bundle))) throw new Error("Use an absolute extracted bundle path");
+const extension = join(bundle ?? root, "dist", "extension");
+const registrationScript = join(bundle ?? root, "scripts", "register-windows-probe.ps1");
 const registryKey = "HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\org.moodle_agent.transport_probe";
 const playwrightPath = process.argv[2];
 if (process.platform !== "win32" || !playwrightPath) {
@@ -146,12 +149,20 @@ try {
   await context.close();
   const success = await openPanel();
   assert.equal(success.id, id);
-  await checkStatus(success.page, "O motor local respondeu ao teste.");
-  await checkCourseEvidence(success.page);
-  console.log(`Browser: ${await success.page.evaluate(() => navigator.userAgent)}`);
-  console.log("Chrome started the registered host and the panel displayed the response.");
-  console.log("The registered host accepted scoped synthetic course evidence and rejected an altered route.");
-  if (process.argv.includes("--moodle")) await checkMoodleLab(success.page);
+  if (bundle) {
+    const expectFailure = process.argv.includes("--expect-failure");
+    await checkStatus(success.page, expectFailure
+      ? "O teste falhou. Verifique a instalação do motor local."
+      : "O motor local respondeu ao teste.");
+    console.log(expectFailure ? "Registered bundle failed its health check as expected." : "Registered bundle passed its health check.");
+  } else {
+    await checkStatus(success.page, "O motor local respondeu ao teste.");
+    await checkCourseEvidence(success.page);
+    console.log(`Browser: ${await success.page.evaluate(() => navigator.userAgent)}`);
+    console.log("Chrome started the registered host and the panel displayed the response.");
+    console.log("The registered host accepted scoped synthetic course evidence and rejected an altered route.");
+    if (process.argv.includes("--moodle")) await checkMoodleLab(success.page);
+  }
   await context.close();
 
   register("Remove");
@@ -159,8 +170,10 @@ try {
   const missing = await openPanel();
   await checkStatus(missing.page, "O teste falhou. Verifique a instalação do motor local.");
   console.log("The panel reported the missing host after removal.");
-  await checkProposal(missing.page);
-  console.log("The panel displayed a valid proposal and rejected an altered digest without the native host.");
+  if (!bundle) {
+    await checkProposal(missing.page);
+    console.log("The panel displayed a valid proposal and rejected an altered digest without the native host.");
+  }
 } finally {
   try {
     if (registered) register("Remove");
