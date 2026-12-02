@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  exportSyntheticCheckpointBackup, loadSyntheticCheckpoint, restoreSyntheticCheckpointBackup, saveSyntheticCheckpoint,
+  archiveSyntheticCheckpoint, loadSyntheticCheckpoint, restoreArchivedSyntheticCheckpoint, saveSyntheticCheckpoint,
 } from "../../dist/memory/synthetic-checkpoints.js";
 
 const [phase, directory] = process.argv.slice(2);
@@ -21,17 +21,16 @@ try {
   const source = join(directory, "source");
   const restored = join(directory, "restored");
   const referencePath = join(directory, "reference.txt");
-  const backupPath = join(directory, "checkpoint.backup");
+  const archive = join(directory, "archive");
   if (phase === "export") {
     const reference = await saveSyntheticCheckpoint(source, checkpoint);
-    const backup = await exportSyntheticCheckpointBackup(source, scope, reference, key);
-    await writeFile(backupPath, backup, { flag: "wx" });
+    assert.equal(await archiveSyntheticCheckpoint(source, archive, scope, reference, key), "stored");
+    assert.equal(await archiveSyntheticCheckpoint(source, archive, scope, reference, key), "already-stored");
     await writeFile(referencePath, reference, { flag: "wx" });
   } else if (phase === "restore") {
     const reference = await readFile(referencePath, "ascii");
-    const backup = await readFile(backupPath);
     assert.equal(await loadSyntheticCheckpoint(restored, scope, reference), undefined);
-    assert.equal(await restoreSyntheticCheckpointBackup(restored, scope, reference, key, backup), reference);
+    assert.equal(await restoreArchivedSyntheticCheckpoint(restored, archive, scope, reference, key), reference);
     assert.deepEqual(await loadSyntheticCheckpoint(restored, scope, reference), checkpoint);
     console.log("PASS: restored the encrypted checkpoint in a fresh process");
   } else {

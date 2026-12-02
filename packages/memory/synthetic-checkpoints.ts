@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
-import { mkdir, open, rename, unlink } from "node:fs/promises";
+import { link, mkdir, open, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import type { SyntheticCheckpoint } from "../agent-core/synthetic-collection.js";
 import type { Scope } from "../validation/coverage.js";
@@ -10,6 +10,7 @@ const scopeFields = ["installationId", "accountScope", "taskId", "filterKey"] as
 const backupHeader = Buffer.from("MALB01", "ascii");
 const ivSize = 12;
 const tagSize = 16;
+const maxBackupBytes = backupHeader.length + ivSize + tagSize + maxBytes;
 
 function digest(data: string | Buffer): string {
   return createHash("sha256").update(data).digest("hex");
@@ -105,13 +106,11 @@ export async function exportSyntheticCheckpointBackup(
   return Buffer.concat([backupHeader, iv, cipher.getAuthTag(), ciphertext]);
 }
 
-export async function restoreSyntheticCheckpointBackup(
-  root: string, scope: Scope, reference: string, key: Uint8Array, backup: Buffer,
-): Promise<string> {
+function decodeSyntheticCheckpointBackup(scope: Scope, reference: string, key: Uint8Array, backup: Buffer) {
   const context = backupContext(scope, reference, key);
   const tagOffset = backupHeader.length + ivSize;
   const bodyOffset = tagOffset + tagSize;
-  if (backup.length <= bodyOffset || backup.length > bodyOffset + maxBytes ||
+  if (backup.length <= bodyOffset || backup.length > maxBackupBytes ||
       !backup.subarray(0, backupHeader.length).equals(backupHeader)) throw new Error("Invalid checkpoint backup format");
   let checkpoint: SyntheticCheckpoint;
   try {
@@ -123,9 +122,80 @@ export async function restoreSyntheticCheckpointBackup(
     const data = Buffer.concat([decipher.update(backup.subarray(bodyOffset)), decipher.final()]);
     if (digest(data) !== reference) throw new Error("Checkpoint reference mismatch");
     checkpoint = canonicalCheckpoint(JSON.parse(data.toString("utf8")));
-    if (partition(root, checkpoint.scope) !== partition(root, scope)) throw new Error("Checkpoint scope mismatch");
+    if (JSON.stringify(checkpoint.scope) !== JSON.stringify(validateScope(scope))) {
+      throw new Error("Checkpoint scope mismatch");
+    }
   } catch {
     throw new Error("Checkpoint backup authentication failed");
   }
-  return saveSyntheticCheckpoint(root, checkpoint);
+  return checkpoint;
+}
+
+export async function restoreSyntheticCheckpointBackup(
+  root: string, scope: Scope, reference: string, key: Uint8Array, backup: Buffer,
+): Promise<string> {
+  return saveSyntheticCheckpoint(root, decodeSyntheticCheckpointBackup(scope, reference, key, backup));
+}
+
+async function readArchivedBackup(path: string): Promise<Buffer | undefined> {
+  const file = await open(path, "r").catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  });
+  if (!file) return undefined;
+  try {
+    const stat = await file.stat();
+    if (!stat.isFile() || stat.size < 1 || stat.size > maxBackupBytes) throw new Error("Invalid checkpoint backup file");
+    const buffer = Buffer.alloc(maxBackupBytes + 1);
+    const { bytesRead } = await file.read(buffer, 0, buffer.length, 0);
+    if (bytesRead !== stat.size) throw new Error("Checkpoint backup changed during read");
+    return buffer.subarray(0, bytesRead);
+  } finally {
+    await file.close();
+  }
+}
+
+export async function archiveSyntheticCheckpoint(
+  root: string, archiveRoot: string, scope: Scope, reference: string, key: Uint8Array,
+): Promise<"stored" | "already-stored"> {
+  backupContext(scope, reference, key);
+  const directory = partition(archiveRoot, scope);
+  const destination = join(directory, reference + ".backup");
+  const existing = await readArchivedBackup(destination);
+  if (existing) {
+    decodeSyntheticCheckpointBackup(scope, reference, key, existing);
+    return "already-stored";
+  }
+  const backup = await exportSyntheticCheckpointBackup(root, scope, reference, key);
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+  const temporary = join(directory, randomUUID() + ".tmp");
+  const file = await open(temporary, "wx", 0o600);
+  try {
+    try {
+      await file.writeFile(backup);
+      await file.sync();
+    } finally {
+      await file.close();
+    }
+    try {
+      await link(temporary, destination);
+      return "stored";
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      const concurrent = await readArchivedBackup(destination);
+      if (!concurrent) throw new Error("Concurrent checkpoint backup is unavailable");
+      decodeSyntheticCheckpointBackup(scope, reference, key, concurrent);
+      return "already-stored";
+    }
+  } finally {
+    await unlink(temporary);
+  }
+}
+
+export async function restoreArchivedSyntheticCheckpoint(
+  root: string, archiveRoot: string, scope: Scope, reference: string, key: Uint8Array,
+): Promise<string | undefined> {
+  backupContext(scope, reference, key);
+  const backup = await readArchivedBackup(join(partition(archiveRoot, scope), reference + ".backup"));
+  return backup ? restoreSyntheticCheckpointBackup(root, scope, reference, key, backup) : undefined;
 }

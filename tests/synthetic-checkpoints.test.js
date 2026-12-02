@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
-  exportSyntheticCheckpointBackup, loadSyntheticCheckpoint, restoreSyntheticCheckpointBackup, saveSyntheticCheckpoint,
+  archiveSyntheticCheckpoint, exportSyntheticCheckpointBackup, loadSyntheticCheckpoint,
+  restoreArchivedSyntheticCheckpoint, restoreSyntheticCheckpointBackup, saveSyntheticCheckpoint,
 } from "../dist/memory/synthetic-checkpoints.js";
 
 const scope = { installationId: "fixture", accountScope: "synthetic", taskId: "task", filterKey: "all" };
@@ -74,6 +75,30 @@ test("refuses corrupted backups, wrong keys and incompatible scopes before persi
     /Checkpoint backup authentication failed/);
   assert.equal(await loadSyntheticCheckpoint(destination, scope, reference), undefined);
   assert.deepEqual(await readdir(root), entries);
+}));
+
+test("archives only new references and selectively restores an earlier version", () => temporaryRoot(async root => {
+  const key = randomBytes(32);
+  const source = join(root, "source");
+  const archive = join(root, "archive");
+  const destination = join(root, "restored");
+  const earlier = await saveSyntheticCheckpoint(source, checkpoint);
+  const later = await saveSyntheticCheckpoint(source, { ...checkpoint, pageDigests: ["b".repeat(64)] });
+  const results = await Promise.all([
+    archiveSyntheticCheckpoint(source, archive, scope, earlier, key),
+    archiveSyntheticCheckpoint(source, archive, scope, earlier, key),
+  ]);
+  assert.deepEqual(results.sort(), ["already-stored", "stored"]);
+  assert.equal(await archiveSyntheticCheckpoint(source, archive, scope, later, key), "stored");
+  const [partition] = await readdir(archive);
+  assert.deepEqual((await readdir(join(archive, partition))).sort(), [earlier + ".backup", later + ".backup"].sort());
+  await assert.rejects(archiveSyntheticCheckpoint(source, archive, scope, earlier, randomBytes(32)),
+    /Checkpoint backup authentication failed/);
+  assert.equal(await restoreArchivedSyntheticCheckpoint(destination, archive, scope, earlier, key), earlier);
+  assert.deepEqual(await loadSyntheticCheckpoint(destination, scope, earlier), checkpoint);
+  assert.equal(await loadSyntheticCheckpoint(destination, scope, later), undefined);
+  assert.equal(await restoreArchivedSyntheticCheckpoint(destination, archive,
+    { ...scope, accountScope: "other" }, earlier, key), undefined);
 }));
 
 test("keeps concurrent snapshots distinct and rejects corrupted bytes", () => temporaryRoot(async root => {
