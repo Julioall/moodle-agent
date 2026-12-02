@@ -29,6 +29,15 @@
         <button type="button" id="proposal-preview" hidden>Testar com dados sintéticos</button>
         <p id="preview-status" role="status"></p>
         <ul id="preview-results" aria-label="Resultado da prévia" hidden></ul>
+        <div id="report-review" hidden>
+          <label for="verification-file">Relatório de verificação sem assinatura</label>
+          <input id="verification-file" type="file" accept=".json,application/json">
+          <p id="verification-status" role="status"></p>
+          <dl id="verification-details" hidden>
+            <dt>Imagem do contêiner</dt><dd id="verification-image"></dd>
+            <dt>Data da verificação (UTC)</dt><dd id="verification-time"></dd>
+          </dl>
+        </div>
       </section>
     </main>
   </body>

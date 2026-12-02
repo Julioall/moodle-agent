@@ -77,11 +77,28 @@ async function checkProposal(page) {
   await page.getByText(distinct.digest, { exact: true }).waitFor();
   await preview.click();
   assert.deepEqual(await results.getByRole("listitem").allTextContents(), ["Encerrada", "Aberta"]);
+  const reportInput = page.getByLabel("Relatório de verificação sem assinatura");
+  const report = {
+    version: 1, kind: "laboratory-recipe-verification", state: "proposed",
+    draftDigest: distinct.digest, scope: "synthetic-table", image: "sha256:" + "a".repeat(64),
+    operation: "distinct-by-column", column: "Estado", verifiedAt: "2026-12-02T05:49:23.232Z",
+    passed: ["reference-output", "reject-unknown-operation", "reject-oversized-input", "observe-confinement"],
+  };
+  const uploadReport = value => reportInput.setInputFiles({
+    name: "report.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(value)),
+  });
+  await uploadReport(report);
+  await page.getByText("Relatório corresponde à proposta. A proposta segue em revisão.", { exact: true }).waitFor();
+  await page.getByText(report.image, { exact: true }).waitFor();
+  await uploadReport({ ...report, draftDigest: draft.digest });
+  await page.getByText("Relatório inválido ou incompatível com a proposta.", { exact: true }).waitFor();
+  assert.equal(await page.locator("#verification-details").isVisible(), false);
   await upload({ ...draft, digest: "0".repeat(64) });
   await page.getByText("Arquivo inválido ou conteúdo alterado.", { exact: true }).waitFor();
   assert.equal(await page.locator("#proposal-details").isVisible(), false);
   assert.equal(await preview.isVisible(), false);
   assert.equal(await results.isVisible(), false);
+  assert.equal(await reportInput.isVisible(), false);
 }
 
 function sendEvidence(page, message) {

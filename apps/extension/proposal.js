@@ -8,7 +8,11 @@ const details = document.querySelector("#proposal-details");
 const preview = document.querySelector("#proposal-preview");
 const previewStatus = document.querySelector("#preview-status");
 const previewResults = document.querySelector("#preview-results");
-let recipe;
+const reportReview = document.querySelector("#report-review");
+const reportInput = document.querySelector("#verification-file");
+const reportStatus = document.querySelector("#verification-status");
+const reportDetails = document.querySelector("#verification-details");
+let selectedDraft;
 let selection = 0;
 
 input.addEventListener("change", async () => {
@@ -19,7 +23,11 @@ input.addEventListener("change", async () => {
   previewResults.hidden = true;
   previewResults.replaceChildren();
   previewStatus.textContent = "";
-  recipe = undefined;
+  selectedDraft = undefined;
+  reportReview.hidden = true;
+  reportDetails.hidden = true;
+  reportInput.value = "";
+  reportStatus.textContent = "";
   status.textContent = "";
   if (!file) return;
 
@@ -36,8 +44,9 @@ input.addEventListener("change", async () => {
     document.querySelector("#proposal-digest").textContent = proposal.digest;
     status.textContent = "Proposta disponível para revisão.";
     details.hidden = false;
-    recipe = manifest.recipe;
+    selectedDraft = { manifest, digest: proposal.digest };
     preview.hidden = false;
+    reportReview.hidden = false;
   } catch {
     if (revision === selection) status.textContent = "Arquivo inválido ou conteúdo alterado.";
   }
@@ -45,11 +54,11 @@ input.addEventListener("change", async () => {
 
 
 preview.addEventListener("click", () => {
-  if (!recipe) return;
+  if (!selectedDraft) return;
   previewResults.replaceChildren();
   previewResults.hidden = true;
   try {
-    const rows = runTableRecipe(recipe, tableReviewFixture);
+    const rows = runTableRecipe(selectedDraft.manifest.recipe, tableReviewFixture);
     for (const row of rows) {
       const item = document.createElement("li");
       item.textContent = typeof row === "string" ? row : `${row.value} (${row.count})`;
@@ -59,6 +68,35 @@ preview.addEventListener("click", () => {
     previewStatus.textContent = rows.length ? "Prévia sintética concluída." : "A prévia não retornou valores.";
   } catch {
     previewStatus.textContent = "A proposta não pôde ser executada com a tabela sintética.";
+  }
+});
+
+reportInput.addEventListener("change", async () => {
+  reportDetails.hidden = true;
+  reportStatus.textContent = "";
+  const file = reportInput.files[0];
+  const draft = selectedDraft;
+  if (!file || !draft) return;
+  const isCurrent = () => selectedDraft === draft && reportInput.files[0] === file;
+  try {
+    if (file.size > 4096) throw new Error("Report too large");
+    const report = JSON.parse(await file.text());
+    if (!isCurrent()) return;
+    const checks = ["reference-output", "reject-unknown-operation", "reject-oversized-input", "observe-confinement"];
+    if (!report || typeof report !== "object" || Object.keys(report).length !== 10 ||
+        report.version !== 1 || report.kind !== "laboratory-recipe-verification" || report.state !== "proposed" ||
+        report.draftDigest !== draft.digest || report.scope !== draft.manifest.scope ||
+        report.operation !== draft.manifest.recipe.operation || report.column !== draft.manifest.recipe.column ||
+        typeof report.image !== "string" || !/^sha256:[a-f0-9]{64}$/.test(report.image) ||
+        typeof report.verifiedAt !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(report.verifiedAt) ||
+        !Array.isArray(report.passed) || report.passed.length !== checks.length ||
+        !checks.every(check => report.passed.includes(check))) throw new Error("Invalid report");
+    document.querySelector("#verification-image").textContent = report.image;
+    document.querySelector("#verification-time").textContent = report.verifiedAt;
+    reportDetails.hidden = false;
+    reportStatus.textContent = "Relatório corresponde à proposta. A proposta segue em revisão.";
+  } catch {
+    if (isCurrent()) reportStatus.textContent = "Relatório inválido ou incompatível com a proposta.";
   }
 });
 
