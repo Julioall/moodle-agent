@@ -18,7 +18,7 @@ Esta matriz acompanha os [critérios normativos](acceptance-criteria.md). **Parc
 | AC-12 | Pendente | Ainda sem evidência de correção e atualização controlada de uma ferramenta ativa. | Gerar uma versão corrigida, bloquear regressões no gate independente e verificar a ativação sem ampliação de escopo. |
 | AC-13 | Parcial | A suíte verificou reabertura em outro processo, separação por escopo e rejeição de corrupção. O Chromium retomou a coleta de fixture sem duplicar registros (`1820685`, `9fbcb6d`). | Revalidar identidade, autorização e filtros após interrupção de uma tarefa Moodle pela ponte. |
 | AC-14 | Parcial | O verificador Chromium não requisitou um link sintético com parâmetro de edição (`6cbdefa`). Nas duas versões Moodle, o observador não extraiu dados de um curso oculto após a negativa. O [worker declarativo em contêiner](../laboratory/container-runtime/README.md) rejeitou uma operação desconhecida durante a execução isolada. | Verificar os caminhos reais de escrita e ações ambíguas com política, isolamento e revisão independente. |
-| AC-15 | Pendente | O teste de remoção do host validou a sinalização de desconexão (`f91de3d`). Ainda falta uma ativação de ferramenta sujeita a rollback. | Injetar falha na ativação e demonstrar recuperação de versão, estado e modo seguro sem IA. |
+| AC-15 | Parcial | O [ensaio Windows](transport-probe.md) reproduziu falha no pacote candidato e restaurou a conexão com o ZIP anterior. A prova de checkpoint restaurou seletivamente estado sintético (`6ed87f4`). | Injetar falha na ativação de uma ferramenta e demonstrar recuperação conjunta de versão, estado e modo seguro sem IA. |
 
 ## Ambiente e reprodução
 
