@@ -1,0 +1,33 @@
+# Dependências e builds
+node_modules/
+dist/
+build/
+coverage/
+.venv/
+__pycache__/
+*.pyc
+# Segredos e dados locais
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+local-data/
+runtime-data/
+user-data/
+profiles/
+backups/
+logs/
+evidence/
+artifacts/
+*.log
+# Fixtures reais nunca devem ser versionadas
+laboratory/private/
+# SO / editor
+.DS_Store
+Thumbs.db

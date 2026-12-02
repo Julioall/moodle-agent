@@ -1,0 +1,58 @@
+# Ferramentas orbitais e runtime
+
+## Fluxo
+
+Investigar tarefa inédita → executar leitura e validar → apresentar resultado e propor ferramenta → aprovação explícita da criação/disponibilização → especificar entradas/saídas, código, UI, estratégia, permissões e testes → revisão independente → ativação pelo supervisor → registro orbital → execução direta sem IA → monitoramento → correção ou otimização → nova validação e ativação/rollback.
+
+A aprovação deve identificar funcionalidade e permissões; se o artefato final ampliar escopo, obter nova aprovação. No MVP nenhuma ferramenta de escrita. Atualizações de leitura validadas podem ser automáticas se não expandirem autoridade; escrita futura exige classificação de risco. Importadas ficam em quarentena e requerem validação e aprovação antes de ativar.
+
+## Pacote proposto
+
+```text
+tool-id/
+  manifest.json
+  specification.md
+  src/
+  strategies/
+  schemas/
+  ui/
+  tests/
+  compatibility.json
+  README.md
+  CHANGELOG.md
+```
+
+Manifesto v1 (proposta, exemplo genérico não implementado):
+
+```json
+{
+  "schemaVersion":1,
+  "id":"example.read",
+  "version":"0.1.0",
+  "category":"Leitura",
+  "entrypoint":"src/main.js",
+  "runtime":"isolated-typescript",
+  "inputSchema":"schemas/input.json",
+  "outputSchema":"schemas/output.json",
+  "permissions":["moodle.observe","moodle.read"],
+  "capabilities":["table.read"],
+  "dependencies":[],
+  "ui":"ui/form.json",
+  "risk":"read",
+  "artifactDigest":"assigned-by-builder"
+}
+```
+
+O supervisor valida manifesto, entradas/saídas, hashes, paths, dependências bloqueadas em versões exatas, permissões efetivas e orçamento. Nenhuma dependência herda autoridade superior à do chamador. Impedir ciclos, escalada transitiva, código de instalação não revisado e chamadas arbitrárias. A UI gerada usa componentes padronizados e esquema declarativo, sem HTML/script arbitrário com privilégios.
+
+## Estados e maturidade
+
+Estados: proposed, building, quarantined, testing, awaiting_approval, active, degraded, disabled, revoked, archived. Maturidade: investigação → experimental → funcional → validada → consolidada. Não quantificar maturidade com percentuais fictícios. Versão ativa é imutável; atualizações criam versões novas. Resolver versão pela compatibilidade comprovada e estado de segurança, mantendo rollback de versões permitidas. Falha de interface degrada ou desativa, não amplia permissões.
+
+## Composição e distribuição
+
+Ferramentas podem chamar outras por contratos, compartilhar componentes e refatorar duplicações; validar grafo de impacto e regressão antes de ativar alteração compartilhada. Exportação manual inclui artefato, manifesto, dependências, hashes, documentação e testes; não inclui dados acadêmicos, segredos, logs ou preferências pessoais por padrão. Importação deve impedir path traversal, arquivos excessivos, links simbólicos perigosos, dependências não autorizadas e execução durante instalação.
+
+## Qualidade
+
+Medir precisão contra referência, completude, divergências, falhas, latência, recursos, custo IA, cobertura de testes, manutenibilidade e compatibilidade; registrar denominador, ambiente, amostra, versão e data. Testes escritos pela ferramenta não bastam. Nenhuma tool consolidada pode depender de chamada ao modelo para o caminho determinístico anunciado.
