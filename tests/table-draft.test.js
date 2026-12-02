@@ -1,9 +1,29 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { prepareTableDraft, readTableDraft, reviewTableDraftRevision } from "../dist/tool-builder/table-draft.js";
+import {
+  prepareTableDraft, proposeRenamedTableColumn, readTableDraft, reviewTableDraftRevision,
+} from "../dist/tool-builder/table-draft.js";
+import { runTableRecipe } from "../dist/tool-runtime/table-recipe.js";
+import { tableReviewFixture } from "../dist/tool-runtime/table-review-fixture.js";
 
 const recipe = { version: 1, operation: "count-by-column", column: "Estado" };
+
+test("proposes a same-scope revision for an explicitly mapped renamed column", () => {
+  const previous = prepareTableDraft(recipe, "synthetic-counts", "1.0.0");
+  const changed = { ...tableReviewFixture[0], columns: ["Atividade", "Situação"] };
+  assert.throws(() => runTableRecipe(previous.manifest.recipe, [changed]), /missing or ambiguous/);
+  const candidate = proposeRenamedTableColumn(previous, "1.0.1", changed.columns, "Situação");
+  assert.equal(candidate.state, "proposed");
+  assert.equal(candidate.manifest.recipe.operation, recipe.operation);
+  assert.deepEqual(runTableRecipe(candidate.manifest.recipe, [changed]), [
+    { value: "Encerrada", count: 2 }, { value: "Aberta", count: 1 },
+  ]);
+  for (const columns of [["Atividade"], ["Estado", "Situação"], ["Situação", "Situação"]]) {
+    assert.throws(() => proposeRenamedTableColumn(previous, "1.0.1", columns, "Situação"),
+      /rename is missing or ambiguous/);
+  }
+});
 
 test("reviews a later version of the same proposed tool", () => {
   const previous = prepareTableDraft(recipe, "synthetic-counts", "1.9.3");

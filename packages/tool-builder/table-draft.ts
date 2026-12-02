@@ -34,3 +34,20 @@ export function reviewTableDraftRevision(previousInput: unknown, candidateInput:
   }
   return { state: "proposed", previousDigest: previous.digest, candidateDigest: candidate.digest } as const;
 }
+
+export function proposeRenamedTableColumn(
+  previousInput: unknown,
+  version: string,
+  observedColumns: readonly string[],
+  replacementColumn: string,
+) {
+  const previous = readTableDraft(previousInput);
+  const { id, recipe } = previous.manifest;
+  if (observedColumns.includes(recipe.column) || !observedColumns.includes(replacementColumn) ||
+      new Set(observedColumns).size !== observedColumns.length) {
+    throw new Error("Table column rename is missing or ambiguous");
+  }
+  const candidate = prepareTableDraft({ ...recipe, column: replacementColumn }, id, version);
+  reviewTableDraftRevision(previous, candidate);
+  return candidate;
+}
