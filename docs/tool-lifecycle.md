@@ -72,6 +72,8 @@ node scripts/review-table-draft.mjs proposta-nova.json DIGEST Atividade
 
 O destino deve ser novo. Quando o modelo retorna `unsupported`, o comando informa o estado sem criar arquivo. A suíte operacional em Windows executou uma proposta por `Atividade` e verificou a recusa de uma solicitação sintética de exclusão.
 
+Para gerar uma revisão com o Ollama, acrescente `--revise anterior.json DIGEST_ANTERIOR Estado count-by-column 1.0.2` ao comando de autoria. O revisor verifica o arquivo anterior e exige uma versão maior antes de consultar o modelo. O candidato conserva a identidade e o escopo e fica em `proposed`. Um ensaio gerou a revisão 1.0.2 para listar valores distintos e confirmou a saída e as recusas de entrada pelos testes de referência.
+
 A operação `distinct-by-column` lista valores únicos na ordem da primeira ocorrência, com os mesmos requisitos de cobertura e escopo da contagem. Para revisar uma proposta de valores distintos em `Estado`, use `node scripts/review-table-draft.mjs proposta-nova.json DIGEST Estado distinct-by-column`. A revisão compara tanto a operação quanto a coluna com as escolhas esperadas. O painel informa a operação antes de exibir o digest.
 
 Após validar o arquivo e seu digest, o painel oferece **Testar com dados sintéticos**. A prévia roda o executor declarativo sobre a mesma tabela de referência usada pelo revisor CLI. Um arquivo novo limpa o resultado da seleção anterior. O cenário Chromium verificou as duas operações com o host removido. A prévia preserva o estado de proposta e oferece evidência parcial de execução sem IA para AC-10.
