@@ -43,4 +43,6 @@ O laboratório inclui uma fixture CLI de curso e professor e um cenário de nave
 
 O observador de página de curso agora integra o cenário autenticado. Foi derivado dos checkouts oficiais fixados e retorna ID, título visível e idioma, com estados explícitos para sessão indisponível, rota desconhecida e DOM degradado. `npm test` passou com 19 testes, incluindo três testes unitários do observador. Essa é evidência parcial de RF-02/03/05 e AC-03/11. A execução do observador em Moodle real ainda depende de concluir a instalação dos plugins.
 
+O comando `scripts/verify-moodle-lab.ps1` aguarda os instaladores Docker, valida a prontidão, prepara a fixture e inicia o Chromium. Com prazo reduzido de um segundo e os dois instaladores ativos, interrompeu a execução antes da preparação. A execução com prazo normal segue o cenário completo.
+
 A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12.

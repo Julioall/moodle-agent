@@ -5,6 +5,9 @@ require '/var/www/html/config.php';
 if (!in_array($CFG->wwwroot, ['http://127.0.0.1:18045', 'http://127.0.0.1:18051'], true)) {
     throw new RuntimeException('Seed only the local Moodle Agent lab.');
 }
+if (during_initial_install()) {
+    throw new RuntimeException('Finish Moodle installation before seeding the lab.');
+}
 
 require_once($CFG->dirroot . '/course/lib.php');
 require_once($CFG->dirroot . '/user/lib.php');

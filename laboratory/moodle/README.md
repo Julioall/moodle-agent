@@ -29,18 +29,11 @@ Com o Playwright preparado conforme a [prova de transporte](../../docs/transport
 
 ### Cenário autenticado
 
-Após os dois instaladores concluírem, prepare a conta de professor e o curso sintéticos. O script de preparação atua apenas no laboratório e a atividade de escrita pertence à preparação dos dados de teste.
+O script a seguir aguarda os processos de instalação existentes, verifica se o Moodle ainda requer atualização, prepara a conta de professor e o curso sintéticos e executa o verificador. A escrita pertence à preparação dos dados de teste no laboratório.
 
 ```powershell
-foreach ($series in '45', '51') {
-    $container = "moodle-agent-lab$series-web-1"
-    docker cp laboratory/moodle/seed-course.php "${container}:/tmp/seed-course.php"
-    if ($LASTEXITCODE -ne 0) { throw "Falha ao copiar a fixture para $container" }
-    docker exec $container php /tmp/seed-course.php
-    if ($LASTEXITCODE -ne 0) { throw "Falha ao preparar a fixture em $container" }
-}
 npm.cmd run build
-node scripts/verify-moodle-lab-dom.mjs (Join-Path $lab 'node_modules/playwright/index.mjs') 18045 18051 --teacher
+./scripts/verify-moodle-lab.ps1 -PlaywrightPath (Join-Path $lab 'node_modules/playwright/index.mjs')
 ```
 
 Na variante `--teacher`, o verificador espera redirecionamento de **Meus cursos** para o login em um contexto sem sessão. Depois de autenticar a conta sintética, espera que o curso apareça e que sua página exiba o título esperado. A prova aplica o observador compilado ao DOM e compara identificador, título e idioma com a referência do cenário. A certificação de AC-05 requer também executar a capacidade de leitura pela ponte autorizada do produto nas duas versões.
