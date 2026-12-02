@@ -16,7 +16,29 @@ Este pacote local oferece o painel de diagnóstico da extensão, a revisão de p
 
 6. Abra o painel da extensão e selecione **Testar conexão**. O resultado esperado é **O motor local respondeu ao teste.**
 
-Se o teste falhar, registre a mensagem do painel, a versão do navegador e de `dotnet --list-runtimes`, e confira se o ID usado no registro corresponde ao da extensão carregada. A chave fica em `HKCU\Software\Google\Chrome\NativeMessagingHosts\org.moodle_agent.transport_probe`.
+## Diagnóstico
+
+Se o painel informar que o teste falhou, execute o bloco abaixo na raiz extraída. Ele informa a revisão, a presença do registro e se todos os arquivos listados no pacote correspondem aos hashes esperados.
+
+```powershell
+$inventory = Get-Content -LiteralPath FILE-SHA256.json -Raw | ConvertFrom-Json
+$mismatches = @(
+    foreach ($entry in $inventory.files) {
+        if (!(Test-Path -LiteralPath $entry.path -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $entry.path -Algorithm SHA256).Hash -ne $entry.sha256) {
+            $entry.path
+        }
+    }
+)
+[pscustomobject]@{
+    Revision = $inventory.revision
+    ExtensionVersion = $inventory.extensionVersion
+    HostRegistered = Test-Path 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\org.moodle_agent.transport_probe'
+    PackageFilesMatch = $mismatches.Count -eq 0
+}
+```
+
+O resultado esperado depois da instalação é `HostRegistered = True` e `PackageFilesMatch = True`. Confira também se o ID informado ao instalar corresponde ao exibido para a extensão em `chrome://extensions`. Para relatar uma falha, compartilhe a saída do bloco, a versão do Chrome, a saída de `dotnet --list-runtimes` com caminhos locais ocultados e a mensagem do painel. Use um perfil descartável e mantenha credenciais, URLs institucionais e capturas de páginas Moodle fora do relato.
 
 ## Remoção
 
