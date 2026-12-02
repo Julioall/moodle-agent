@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -12,6 +12,11 @@ import { prepareTableDraft, readTableDraft } from "../dist/tool-builder/table-dr
 
 const playwrightPath = process.argv[2];
 if (!playwrightPath) throw new Error("Pass the full path to Playwright's index.mjs.");
+const proposalOption = process.argv.indexOf("--proposal-file");
+const proposalFile = proposalOption === -1 ? undefined : process.argv[proposalOption + 1];
+if (proposalOption !== -1 && (!proposalFile || proposalFile.startsWith("--") || !process.argv.includes("--propose"))) {
+  throw new Error("Use --propose with --proposal-file followed by an unused destination file.");
+}
 const { chromium } = await import(pathToFileURL(playwrightPath).href);
 const fixture = await readFile(new URL("../laboratory/fixtures/table-page.html", import.meta.url), "utf8");
 const moduleSource = await readFile(new URL("../dist/perception/synthetic-table.js", import.meta.url), "utf8");
@@ -98,15 +103,14 @@ try {
   assert.deepEqual(requestedPages, [firstUrl, secondUrl]);
   const expectedRecipe = { version: 1, operation: "count-by-column", column: "Estado" };
   let recipe = expectedRecipe;
-  let proposalDigest;
+  let proposal;
   if (process.argv.includes("--propose")) {
     const draft = await proposeSyntheticRecipe();
     assert.equal(draft.status, "proposed");
     assert.deepEqual(draft.recipe, expectedRecipe);
     const staged = prepareTableDraft(draft.recipe, "synthetic-counts", "0.1.0");
-    const proposal = readTableDraft(JSON.parse(JSON.stringify(staged)));
+    proposal = readTableDraft(JSON.parse(JSON.stringify(staged)));
     recipe = proposal.manifest.recipe;
-    proposalDigest = proposal.digest;
   }
   assert.deepEqual(runTableRecipe(recipe, traversed.pages.map(({ table }) => table)),
     [{ value: "Aberta", count: 2 }, { value: "Encerrada", count: 1 }]);
@@ -145,7 +149,10 @@ try {
     assert.deepEqual(await observe(variant), { status });
   }
   console.log(`PASS: DOM observation and coverage in Chromium ${browser.version()}`);
-  if (proposalDigest) console.log(`Verified laboratory draft: ${proposalDigest}`);
+  if (proposal) {
+    if (proposalFile) await writeFile(proposalFile, JSON.stringify(proposal, null, 2) + "\n", { flag: "wx" });
+    console.log(`Verified laboratory draft: ${proposal.digest}`);
+  }
 } finally {
   await browser.close();
 }

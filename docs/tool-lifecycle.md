@@ -61,4 +61,6 @@ A proposta experimental inclui um manifesto imutável com versão de esquema, id
 
 Na reabertura de uma proposta serializada, o construtor valida o estado, o escopo e a receita e recalcula o digest. A suíte verificou rejeição de substituição da receita, troca de escopo e declaração de estado ativo. O verificador de laboratório executou o documento reaberto e comparou a contagem com a referência independente.
 
+Para produzir um artefato de revisão local, acrescente `--proposal-file caminho-novo.json` ao cenário Chromium com `--propose`. O arquivo só é criado após os testes do cenário e a criação falha se o destino já existir. Registre o digest mostrado na execução e rode `node scripts/review-table-draft.mjs caminho-novo.json DIGEST`. O comando reabre a proposta com o digest fornecido separadamente, compara a contagem em uma segunda fixture e verifica que dados incompletos e mudanças de coluna interrompem a execução. O relatório mantém o estado `proposed`; a revisão de laboratório não concede permissões.
+
 Medir precisão contra referência, completude, divergências, falhas, latência, recursos, custo IA, cobertura de testes, manutenibilidade e compatibilidade; registrar denominador, ambiente, amostra, versão e data. Testes escritos pela ferramenta não bastam. Nenhuma tool consolidada pode depender de chamada ao modelo para o caminho determinístico anunciado.
