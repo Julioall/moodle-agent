@@ -1,0 +1,41 @@
+# Proposta de leitura direta da aba Moodle
+
+**Estado:** proposta técnica para revisão. **Base:** `6b4a31f`, extensão Chromium de laboratório 0.1.0. Requisitos afetados: C01, C03, C06, RF-01, RF-02 e RF-12. Evidência relacionada: AC-01, AC-05 e AC-14.
+
+O teste em Moodle 4.5.16 e 5.1.9 observou o curso e enviou a evidência pelo host registrado. O Playwright fez a transferência entre a aba Moodle e o painel. Para validar o caminho nativo do produto, a extensão precisa ler diretamente a aba selecionada pelo professor de laboratório.
+
+## Alteração proposta
+
+O candidato deve usar a concessão temporária de `activeTab` após clique explícito na ação da extensão e `scripting` para executar um observador empacotado no frame principal. A abertura do painel pode usar a mesma ação, mas a captura só deve prosseguir quando a aba e o contexto tiverem sido confirmados. A autorização do navegador cobre a origem da aba invocada. O broker ainda deve restringir origem, rota, documento e tarefa. [Permissão activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) · [API scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting).
+
+Proposta de diff de permissões para o manifesto de laboratório:
+
+```diff
+-  "permissions": ["nativeMessaging", "sidePanel"],
++  "permissions": ["nativeMessaging", "sidePanel", "activeTab", "scripting"],
+```
+
+O experimento se limita a `http://127.0.0.1:18045` e `http://127.0.0.1:18051`, na rota de curso já reconhecida pelo contrato. O conjunto de permissões propostas não inclui concessões persistentes de host. A chamada usa arquivo empacotado no mundo isolado, captura apenas ID do curso, título, idioma e status, e envia a evidência pelo host de laboratório.
+
+## Fronteiras a verificar
+
+- Autorizar uma tentativa por ação explícita na aba. Vincular a solicitação à origem, ao ID da aba e ao documento da operação. Revalidar a URL e o documento antes de encaminhar a resposta. Descartar o resultado se houver navegação, encerramento ou troca da aba.
+- Revalidar a conta de laboratório com um identificador observado no próprio contexto, confirmado antes e depois da captura. O título do curso ou um indicador genérico de login não comprova identidade. Se não houver evidência suficiente da conta, retornar estado desconhecido e encerrar.
+- Manter o script empacotado sem clique, submissão, navegação, requisição de rede ou leitura de cookie. Tratar texto e atributos do DOM como dados, sem executar conteúdo vindo da página, do modelo ou de uma proposta.
+- Manter o host com o contrato v1 de laboratório. O aceite de envelope pelo host comprova forma e consistência interna. As autorizações efetivas e validação de identidade dependem dos gates da ponte e do supervisor.
+
+O risco principal é que `activeTab` concede acesso temporário à origem selecionada, inclusive a uma página que a operação não deveria ler. A checagem de origem e rota precisa acontecer antes da coleta, e o observador precisa revalidar o documento em que executa. Erros de contexto devem encerrar a tentativa. Uma permissão persistente de host simplificaria a instrumentação, mas duraria além da tarefa. Manter Playwright preserva o laboratório já verificado, mas não demonstra a captura pela extensão.
+
+## Evidência exigida antes de habilitar
+
+| Cenário | Resultado esperado |
+|---|---|
+| Conta sintética esperada, curso permitido, ação explícita nas duas versões | Host confirma a observação da aba real. ID, título e idioma coincidem com a referência. |
+| Aba fora do loopback, porta distinta ou query adicional | Nenhum observador executado na origem ou rota recusada e nenhuma evidência enviada. |
+| Troca de documento ou aba durante a tentativa | Evidência descartada, inclusive se a nova página estiver na mesma origem. |
+| Sessão ausente, trocada ou identidade indeterminada | Estado correspondente sinalizado sem dados de curso. |
+| Título ausente, oculto ou ambíguo | Degradação sinalizada, sem título incorreto. |
+| Clique repetido, encerramento ou revogação | Nenhuma repetição ou continuação em segundo plano. |
+| Teste de reversão | Reinstalação do pacote de diagnóstico, remoção da concessão temporária ao encerrar a aba, conexão de diagnóstico preservada. |
+
+O candidato deve ser distribuído como pacote experimental, com o diff completo, hash do pacote e do manifesto, resultados e instruções de reversão. A proposta acima descreve a alteração de política e o diff previsto do manifesto. A decisão humana de habilitação deve referenciar o candidato exato conforme C06. O checkout atual mantém o pacote de diagnóstico validado. O experimento não autoriza origens institucionais nem altera os critérios de certificação.
