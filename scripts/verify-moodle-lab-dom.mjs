@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { decodeNativeFrames, encodeNativeFrame } from "../dist/browser-bridge/native-frame.js";
+import { runMoodleLabScenario } from "./moodle-lab-scenario.mjs";
 
 const [playwrightPath, ...options] = process.argv.slice(2);
 const authenticated = options.includes("--teacher");
@@ -29,87 +30,9 @@ async function verifyEvidenceTransport(sourceUrl, observation) {
 const browser = await chromium.launch({ channel: "chromium" });
 try {
   for (const port of ports) {
-    const origin = `http://127.0.0.1:${port}`;
     const context = await browser.newContext();
     try {
-      await context.route("**/*", route => {
-        const url = new URL(route.request().url());
-        if (url.origin !== origin) return route.abort();
-        if (observer && url.href === origin + "/__moodle-agent-lab-observer.js") {
-          return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: observer });
-        }
-        return route.continue();
-      });
-      const page = await context.newPage();
-      page.setDefaultTimeout(60000);
-      page.setDefaultNavigationTimeout(60000);
-      const response = await page.goto(`${origin}/login/index.php`, { waitUntil: "domcontentloaded" });
-      assert.equal(response?.status(), 200);
-      const login = page.locator("form#login");
-      await login.locator('input[name="username"]').waitFor();
-      await login.locator('input[type="password"]').waitFor();
-      const landmarks = await page.locator("body").evaluate(body => ({
-        pageId: body.id,
-        language: document.documentElement.lang,
-        mainRegions: body.querySelectorAll('#region-main').length,
-        fixtureMarkers: body.querySelectorAll('[data-fixture="moodle-table-v1"]').length,
-      }));
-      assert.equal(landmarks.pageId, "page-login-index");
-      assert.ok(landmarks.language);
-      assert.equal(landmarks.mainRegions, 1);
-      assert.equal(landmarks.fixtureMarkers, 0);
-      let courseHeading = null;
-      let changedInterface = null;
-      let missingSession = null;
-      if (authenticated) {
-        await page.goto(`${origin}/my/courses.php`, { waitUntil: "domcontentloaded" });
-        await page.waitForURL(`${origin}/login/index.php`);
-        await login.locator('input[name="username"]').fill("ma-lab-teacher");
-        await login.locator('input[type="password"]').fill("SyntheticTeacher!2026");
-        await login.locator('button[type="submit"]').click();
-        await page.waitForURL(`${origin}/my/courses.php`);
-        const courseTitle = "Moodle Agent Synthetic Course";
-        const course = page.getByRole("link", { name: courseTitle, exact: true });
-        await course.waitFor({ timeout: 60000 });
-        const destination = new URL(await course.getAttribute("href"), origin);
-        assert.equal(destination.origin, origin);
-        assert.match(destination.pathname + destination.search, /^\/course\/view\.php\?id=[1-9][0-9]*$/);
-        await course.click();
-        await page.waitForURL(destination.href);
-        const heading = page.getByRole("heading", { name: courseTitle, exact: true, level: 1 });
-        await heading.waitFor();
-        courseHeading = await heading.textContent();
-        assert.equal(courseHeading?.trim(), courseTitle);
-        const observation = await page.evaluate(async expectedUrl => {
-          const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
-          return observeCoursePage(document, expectedUrl);
-        }, destination.href);
-        assert.deepEqual(observation, {
-          status: "observed", courseId: destination.searchParams.get("id"),
-          heading: courseTitle, language: landmarks.language,
-        });
-        await verifyEvidenceTransport(destination.href, observation);
-        changedInterface = await page.evaluate(async expectedUrl => {
-          const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
-          document.querySelector("header#page-header h1").hidden = true;
-          return observeCoursePage(document, expectedUrl);
-        }, destination.href);
-        assert.deepEqual(changedInterface, { status: "degraded" });
-        await verifyEvidenceTransport(destination.href, changedInterface);
-
-        await context.clearCookies();
-        await page.goto(destination.href, { waitUntil: "domcontentloaded" });
-        await page.waitForURL(`${origin}/login/index.php`);
-        missingSession = await page.evaluate(async expectedUrl => {
-          const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
-          return observeCoursePage(document, expectedUrl);
-        }, destination.href);
-        assert.deepEqual(missingSession, { status: "unavailable" });
-        await verifyEvidenceTransport(destination.href, missingSession);
-      }
-      console.log(JSON.stringify({
-        port, browser: browser.version(), ...landmarks, courseHeading, changedInterface, missingSession,
-      }));
+      console.log(JSON.stringify(await runMoodleLabScenario(context, browser.version(), port, observer, verifyEvidenceTransport)));
     } finally {
       await context.close();
     }

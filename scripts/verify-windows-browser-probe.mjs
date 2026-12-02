@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { prepareTableDraft } from "../dist/tool-builder/table-draft.js";
+import { runMoodleLabScenario } from "./moodle-lab-scenario.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const extension = join(root, "dist", "extension");
@@ -68,21 +69,40 @@ async function checkProposal(page) {
   assert.equal(await page.locator("#proposal-details").isVisible(), false);
 }
 
+function sendEvidence(page, message) {
+  return page.evaluate(payload => new Promise(resolve => {
+    chrome.runtime.sendNativeMessage("org.moodle_agent.transport_probe", payload, reply => {
+      resolve(chrome.runtime.lastError ? { rejected: true } : { reply });
+    });
+  }), message);
+}
+
 async function checkCourseEvidence(page) {
   const input = {
     version: 1, type: "lab.course-evidence",
     sourceUrl: "http://127.0.0.1:18045/course/view.php?id=12",
     observation: { status: "observed", courseId: "12", heading: "Curso sintético", language: "en" },
   };
-  const send = message => page.evaluate(payload => new Promise(resolve => {
-    chrome.runtime.sendNativeMessage("org.moodle_agent.transport_probe", payload, reply => {
-      resolve(chrome.runtime.lastError ? { rejected: true } : { reply });
-    });
-  }), message);
+  const send = message => sendEvidence(page, message);
   assert.deepEqual(await send(input), {
     reply: { version: 1, type: "lab.course-evidence.accepted", status: "observed" },
   });
   assert.deepEqual(await send({ ...input, sourceUrl: input.sourceUrl + "&edit=1" }), { rejected: true });
+}
+
+async function checkMoodleLab(page) {
+  const observer = await readFile(new URL("../dist/perception/course-page.js", import.meta.url), "utf8");
+  for (const port of ["18045", "18051"]) {
+    const outcome = await runMoodleLabScenario(context, context.browser().version(), port, observer,
+      async (sourceUrl, observation) => {
+        assert.deepEqual(await sendEvidence(page, {
+          version: 1, type: "lab.course-evidence", sourceUrl, observation,
+        }), {
+          reply: { version: 1, type: "lab.course-evidence.accepted", status: observation.status },
+        });
+      });
+    console.log(JSON.stringify({ ...outcome, transport: "extension-native-messaging" }));
+  }
 }
 
 try {
@@ -97,6 +117,7 @@ try {
   console.log(`Browser: ${await success.page.evaluate(() => navigator.userAgent)}`);
   console.log("Chrome started the registered host and the panel displayed the response.");
   console.log("The registered host accepted scoped synthetic course evidence and rejected an altered route.");
+  if (process.argv.includes("--moodle")) await checkMoodleLab(success.page);
   await context.close();
 
   register("Remove");
