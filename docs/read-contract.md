@@ -4,6 +4,12 @@
 
 ## Observação
 
+### Adaptador de laboratório
+
+`observeSyntheticTable` recebe a raiz de uma fixture `moodle-table-v1` aberta pelo laboratório. Os atributos da fixture sinalizam estado, página, próxima página, total e chave de filtros. O adaptador lê uma tabela visível de células de texto simples com IDs explícitos. Limita a leitura a 100 linhas, 12 colunas e 256 caracteres por célula. Células ocultas, controles, células mescladas, cabeçalhos ambíguos e metadados inválidos encerram a extração com falha.
+
+Uma tabela observada produz registros e metadados que podem alimentar a reconciliação de cobertura. Estados simulados de acesso negado, sessão expirada e carregamento produzem apenas o status. Os marcadores da fixture são dados de teste. A prova ainda exige identificação independente de sessão, contexto e capacidades antes de uma coleta real.
+
 Nível 1: título, URL sanitizada, contexto e navegação. Nível 2: headings, roles, rótulos, tabelas, links e controles. Nível 3: registros estruturados e metadados. Nível 4: fragmento sanitizado e visual sob demanda. Não enviar DOM completo por padrão. Não ler campos ocultos de sessão, segredos ou outros domínios sem autorização.
 
 Referência de elemento deve ser opaca, vinculada a pageId/revisão e expirar quando DOM/navegação mudar. Resolver por papel/nome acessível, atributos estáveis e contexto, com unicidade e validação; não clicar no primeiro de múltiplos resultados. Observar de novo quando necessário.

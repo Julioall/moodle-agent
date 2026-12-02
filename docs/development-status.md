@@ -25,4 +25,12 @@ O lançador Windows e o registro reversível do host estão implementados. O tes
 
 O teste de navegador demonstrou o round-trip na extensão Chromium de laboratório e a falha esperada após remoção do registro. A evidência cobre parte de P02 e RNF-06 em Windows com Chrome for Testing 159.0.8154.6. Veja os [comandos e limites](transport-probe.md).
 
-Avançar para a percepção em páginas sintéticas e o contrato declarativo de leitura. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12. O caminho declarativo permanece disponível para o laboratório enquanto o isolamento de código gerado é avaliado.
+## Percepção de tabelas sintéticas
+
+O adaptador de laboratório extrai texto e IDs de duas páginas HTML sintéticas no Chromium. O verificador cruza a extração com registros esperados e testa cobertura parcial e completa, duplicidade, filtros divergentes, estados de acesso, carregamento e mudanças incompatíveis no DOM. O teste fornece evidência parcial para RF-03, RNF-04 e AC-03/04/11. As duas páginas são abertas pelo verificador e a próxima página é metadado da fixture. A compatibilidade Moodle e a navegação autônoma continuam pendentes.
+
+O build e os 12 testes do `npm test` passaram no Windows. Com o Playwright de laboratório configurado conforme a [prova de transporte](transport-probe.md), execute `node scripts/verify-synthetic-perception.mjs (Join-Path $lab 'node_modules/playwright/index.mjs')`. O verificador passou no Chromium 159.0.8154.6 e intercepta as requisições em memória, sem servidor externo.
+
+## Próximo incremento
+
+Integrar a observação e evidência a um fluxo declarativo de laboratório com links de paginação sintéticos e limites de coleta. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12.
