@@ -37,4 +37,6 @@ O coletor percorre duas páginas sintéticas no Chromium e reconcilia seus regis
 
 ## Próximo incremento
 
-Preparar ambiente Moodle local com dados de laboratório e comparar o DOM real com o contrato de observação. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12.
+O [laboratório Moodle](../laboratory/moodle/README.md) define duas instalações locais reproduzíveis para 4.5.16 e 5.1.9, com portas de loopback distintas e imagens fixadas por digest. A suíte Node foi limitada a `tests/*.test.js` depois que a descoberta automática incluiu JavaScript do checkout externo. Com a correção, `npm test` passou os 16 testes.
+
+Concluir a instalação das duas versões e executar o verificador do DOM de login. Depois, preparar papéis e dados sintéticos para comparar a observação autenticada nos dois ambientes. A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12.

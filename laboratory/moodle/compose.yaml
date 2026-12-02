@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+    environment:
+      POSTGRES_DB: moodle
+      POSTGRES_USER: moodle
+      POSTGRES_PASSWORD: synthetic-lab-db
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "moodle", "-d", "moodle"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - database:/var/lib/postgresql/data
+  web:
+    image: moodlehq/moodle-php-apache:8.3@sha256:514011c7f2cf58feb8f6bb8cbaabaaac74c52548b87e37202eadd167e5febc8f
+    working_dir: /var/www/html
+    user: www-data
+    entrypoint: ["php"]
+    command: ["-d", "max_input_vars=5000", "-S", "0.0.0.0:8000", "-t", "${MOODLE_LAB_DOCROOT:?}"]
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${MOODLE_LAB_PORT:?}:8000"
+    volumes:
+      - "${MOODLE_LAB_SOURCE:?}:/var/www/html"
+      - data:/var/moodledata
+volumes:
+  database:
+  data:

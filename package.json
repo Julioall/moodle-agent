@@ -6,7 +6,7 @@
   "engines": { "node": ">=24 <25" },
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/package-extension.mjs",
-    "test": "npm run build && node --test"
+    "test": "npm run build && node --test \"tests/*.test.js\""
   },
   "devDependencies": {
     "@types/node": "24.10.1",
