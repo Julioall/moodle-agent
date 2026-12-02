@@ -38,3 +38,9 @@ node scripts/verify-windows-browser-probe.mjs (Join-Path $lab 'node_modules/play
 ```
 
 O teste requer que a chave Chrome do host de laboratório esteja livre. Ele cria um perfil descartável e remove a chave temporária e o perfil no encerramento.
+
+## Evidência de curso no laboratório Moodle
+
+O verificador autenticado do laboratório repassa a observação compilada ao subprocesso `course-evidence-probe` com o mesmo enquadramento binário. O envelope v1 `lab.course-evidence` contém `sourceUrl` e `observation`. Aceita apenas a rota exata de curso nas portas 18045 e 18051 do loopback. O ID observado deve corresponder ao ID da URL. Estados desconhecido, degradado e indisponível aceitam somente o campo de status. A resposta confirma apenas o status aceito. Campos extras e tipos de comando desconhecidos recebem rejeição sem eco do conteúdo.
+
+O subprocesso de evidência é lançado pelo verificador Playwright e permanece separado do host registrado do Chromium. Ele valida a forma, o escopo sintético e a consistência interna do envelope. Identidade do remetente, autorização da aba e vigência da sessão continuam dependendo da ponte e do supervisor protegidos.

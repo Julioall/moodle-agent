@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { decodeNativeFrames, encodeNativeFrame } from "../dist/browser-bridge/native-frame.js";
 
 const [playwrightPath, ...options] = process.argv.slice(2);
 const authenticated = options.includes("--teacher");
@@ -11,6 +13,19 @@ const { chromium } = await import(pathToFileURL(playwrightPath).href);
 const observer = authenticated
   ? await readFile(new URL("../dist/perception/course-page.js", import.meta.url), "utf8")
   : null;
+const evidenceProbe = fileURLToPath(new URL("../dist/local-engine/course-evidence-probe.js", import.meta.url));
+
+async function verifyEvidenceTransport(sourceUrl, observation) {
+  const result = spawnSync(process.execPath, [evidenceProbe], {
+    input: encodeNativeFrame({ version: 1, type: "lab.course-evidence", sourceUrl, observation }),
+    timeout: 5000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr.toString());
+  assert.deepEqual(await Array.fromAsync(decodeNativeFrames([result.stdout])), [{
+    version: 1, type: "lab.course-evidence.accepted", status: observation.status,
+  }]);
+}
 const browser = await chromium.launch({ channel: "chromium" });
 try {
   for (const port of ports) {
@@ -73,12 +88,14 @@ try {
           status: "observed", courseId: destination.searchParams.get("id"),
           heading: courseTitle, language: landmarks.language,
         });
+        await verifyEvidenceTransport(destination.href, observation);
         changedInterface = await page.evaluate(async expectedUrl => {
           const { observeCoursePage } = await import("/__moodle-agent-lab-observer.js");
           document.querySelector("header#page-header h1").hidden = true;
           return observeCoursePage(document, expectedUrl);
         }, destination.href);
         assert.deepEqual(changedInterface, { status: "degraded" });
+        await verifyEvidenceTransport(destination.href, changedInterface);
 
         await context.clearCookies();
         await page.goto(destination.href, { waitUntil: "domcontentloaded" });
@@ -88,6 +105,7 @@ try {
           return observeCoursePage(document, expectedUrl);
         }, destination.href);
         assert.deepEqual(missingSession, { status: "unavailable" });
+        await verifyEvidenceTransport(destination.href, missingSession);
       }
       console.log(JSON.stringify({
         port, browser: browser.version(), ...landmarks, courseHeading, changedInterface, missingSession,

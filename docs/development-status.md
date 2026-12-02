@@ -47,6 +47,8 @@ O comando `scripts/verify-moodle-lab.ps1` aguarda os instaladores Docker, valida
 
 As duas instalações terminaram com código 0. O primeiro acesso ao Moodle 5.1 repetia o redirecionamento para o login por divergência entre a porta interna e a configurada em `wwwroot`. A composição corrigida alinha as portas e reproduziu HTTP 200. O verificador autenticado executou as duas versões com código 0, encontrou o curso sintético e comprovou degradação após alteração de DOM e indisponibilidade após remoção da sessão. AC-05 passa a parcial. O próximo teste precisa exercitar a mesma observação pela ponte autorizada. Veja o [perfil registrado](compatibility.md).
 
+O cenário autenticado passou também com o [subprocesso de evidência](transport-probe.md) no caminho de saída. Para cada versão, os estados observado, degradado e indisponível foram reconhecidos após o enquadramento binário e a validação local. A suíte passou com 38 testes, incluindo rejeição de origem externa, parâmetros extras, IDs divergentes e comandos fora do contrato. Essa evidência cobre parte de RF-02/03/14. O Playwright inicia o subprocesso diretamente, portanto AC-05 permanece parcial até a ponte autorizada exercer a operação.
+
 A etapa de operação privilegiada depende de aprovação vinculada à versão exata do supervisor e da prova de enforcement exigida por C06, C08 e RF-12.
 
 ## Retomada no laboratório
