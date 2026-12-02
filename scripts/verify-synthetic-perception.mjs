@@ -8,6 +8,7 @@ import { collectSyntheticPages } from "../dist/agent-core/synthetic-collection.j
 import { loadSyntheticCheckpoint, saveSyntheticCheckpoint } from "../dist/memory/synthetic-checkpoints.js";
 import { runTableRecipe } from "../dist/tool-runtime/table-recipe.js";
 import { proposeSyntheticRecipe } from "../dist/model-providers/ollama-probe.js";
+import { prepareTableDraft } from "../dist/tool-builder/table-draft.js";
 
 const playwrightPath = process.argv[2];
 if (!playwrightPath) throw new Error("Pass the full path to Playwright's index.mjs.");
@@ -97,11 +98,14 @@ try {
   assert.deepEqual(requestedPages, [firstUrl, secondUrl]);
   const expectedRecipe = { version: 1, operation: "count-by-column", column: "Estado" };
   let recipe = expectedRecipe;
+  let proposalDigest;
   if (process.argv.includes("--propose")) {
     const draft = await proposeSyntheticRecipe();
     assert.equal(draft.status, "proposed");
     assert.deepEqual(draft.recipe, expectedRecipe);
-    recipe = draft.recipe;
+    const proposal = prepareTableDraft(draft.recipe, "synthetic-counts", "0.1.0");
+    recipe = proposal.manifest.recipe;
+    proposalDigest = proposal.digest;
   }
   assert.deepEqual(runTableRecipe(recipe, traversed.pages.map(({ table }) => table)),
     [{ value: "Aberta", count: 2 }, { value: "Encerrada", count: 1 }]);
@@ -140,6 +144,7 @@ try {
     assert.deepEqual(await observe(variant), { status });
   }
   console.log(`PASS: DOM observation and coverage in Chromium ${browser.version()}`);
+  if (proposalDigest) console.log(`Verified laboratory draft: ${proposalDigest}`);
 } finally {
   await browser.close();
 }
